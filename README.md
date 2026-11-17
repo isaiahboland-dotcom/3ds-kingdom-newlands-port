@@ -69,13 +69,22 @@ We check movement the same way. A small measurement harness (`tools/orig-harness
 
 ## Installation
 
-### Easiest: the installer package
+### The easy way: the installer package
 
-Download `Kingdom3DS-Installer-<version>-windows.zip` or `-linux.tar.gz` from the [releases page](https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases), unpack it, and run `kingdom-installer`. Pick your Kingdom: New Lands folder (the one containing `Kingdom_Data`; the Steam Windows and Linux builds both work) and your SD card, tick `.3dsx` and/or `.cia`, and press **Install**. It converts your game files on your computer, builds the 3DS files, and copies them to the card, keeping your saves. You don't need Rust, devkitPro or WSL. The first run downloads AssetRipper (about 100 MB) and takes a few minutes.
+This is the recommended route. You don't need Rust, devkitPro, WSL or a terminal.
 
-The `.cia` option is experimental, especially on Windows. The packages contain only this project's code; nothing from the game. To build from source instead, read on.
+1. Download `Kingdom3DS-Installer-<version>-windows.zip` or `Kingdom3DS-Installer-<version>-linux.tar.gz` from the [releases page](https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases) and unpack it. Keep the `bin` and `data` folders next to the installer.
+2. Put your 3DS's SD card in the computer and run `kingdom-installer` (`kingdom-installer.exe` on Windows).
+3. Pick your Kingdom: New Lands folder (the one containing `Kingdom_Data`; the Steam Windows and Linux builds both work) and your SD card, tick `.3dsx` and/or `.cia`, and press **Install**.
+4. Eject the card. Start Kingdom from the Homebrew Launcher (`.3dsx`), or install `cias/kingdom.cia` with FBI (`.cia`).
 
-There are two ways to build the game: the **automated install** (`build.sh`) installs every dependency and builds everything in one command, while the **manual install** lets you run each step yourself.
+The installer converts your own game files on your computer, builds the 3DS files, and copies them to the card, keeping your saves. The first run downloads AssetRipper (about 100 MB) and takes a few minutes. Sound needs your console's DSP firmware at `sdmc:/3ds/dspfirm.cdc` (run DSP1 once); the installer tells you if it's missing.
+
+Notes: the `.cia` option is experimental, especially on Windows. The packages are for 64-bit Windows and Linux; on macOS, use the manual way below. They contain only this project's code, nothing from the game, so you always need your own copy of the game.
+
+### The manual way: build it yourself
+
+If you'd rather build from source (to change the code, run the desktop version, or because there's no package for your system), you can do it by hand. There are two ways to build the game: the **automated install** (`build.sh`) installs every dependency and builds everything in one command, while the **manual install** lets you run each step yourself.
 
 ### Automated install
 
