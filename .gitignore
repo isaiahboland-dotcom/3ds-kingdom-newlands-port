@@ -63,3 +63,4 @@ regress-report.toml
 # Original-game harness build output
 /tools/orig-harness/plugin/bin/
 /tools/orig-harness/plugin/obj/
+/dist-testing/
