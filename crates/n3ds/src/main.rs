@@ -9,7 +9,14 @@
 //! slider sets the depth. Sound plays from `sdmc:/3ds/kingdom-3ds/audio`
 //! (`pack3ds` makes it) and needs `sdmc:/3ds/dspfirm.cdc`.
 
+#![cfg_attr(
+    feature = "benchmark",
+    allow(unused_variables, unused_assignments, dead_code)
+)]
+
 mod audio;
+#[cfg(feature = "benchmark")]
+mod benchmark;
 mod gpu;
 mod savefile;
 mod storage;
@@ -92,25 +99,39 @@ fn main() {
     };
 
     // Saves on the SD card. orig: PersistentManager's AUTO slot, UnlockManager's unlocks.
-    let files = storage::SdCard::new();
-    let unlocks = Session::saved_unlocks(&files);
-    let slot = Session::last_slot(&files);
-    let mut s = Session::new(world, 0, seed(), unlocks.progress.clone());
-    s.storage = Some(Box::new(files));
-    s.slot = slot;
-    s.debug_lines = false;
-    s.cap30 = s
-        .storage
-        .as_ref()
-        .and_then(|st| st.read(SETTINGS).ok().flatten())
-        .is_some_and(|b| b.first() == Some(&1));
+    #[cfg(not(feature = "benchmark"))]
+    let mut s = {
+        let files = storage::SdCard::new();
+        let unlocks = Session::saved_unlocks(&files);
+        let slot = Session::last_slot(&files);
+        let mut s = Session::new(world, 0, seed(), unlocks.progress.clone());
+        s.storage = Some(Box::new(files));
+        s.slot = slot;
+        s.debug_lines = false;
+        s.cap30 = s
+            .storage
+            .as_ref()
+            .and_then(|st| st.read(SETTINGS).ok().flatten())
+            .is_some_and(|b| b.first() == Some(&1));
+        s.world_id = world_id;
+        s.use_unlocks(unlocks);
+        // A slot that can't be loaded is kept; the menu opens on what to do.
+        let _ = s.open_saved();
+        s
+    };
+    // The benchmark never reads or writes a save: a fresh island, fixed seed.
+    #[cfg(feature = "benchmark")]
+    let mut s = {
+        let mut s = Session::new(world, 0, scene::bench::SEED, Default::default());
+        s.debug_lines = false;
+        s.world_id = world_id;
+        s
+    };
+    #[cfg(feature = "benchmark")]
+    let mut bench = benchmark::Bench::new(&mut s);
     let mut cap_saved = s.cap30;
     // When the last frame began (after the vblank wait), for the 30 FPS cap.
     let mut begun = std::time::Instant::now();
-    s.world_id = world_id;
-    s.use_unlocks(unlocks);
-    // A slot that can't be loaded is kept; the menu opens on what to do.
-    let _ = s.open_saved();
     let mut sound = audio::Audio::new(SD_DIR, &s.world.audio);
     s.warning = sound.files_problem().unwrap_or_default();
     let mut player = scene::sound::Player::new(&s.world);
@@ -249,6 +270,9 @@ fn main() {
         // The tick profiler reads the clock at every mark: only while the
         // overlay that shows it is up.
         game::prof::set_enabled(s.debug);
+        // Benchmark: the script plays, one tick per frame whatever the speed.
+        #[cfg(feature = "benchmark")]
+        let (raw, ticks) = (bench.input(&mut s), 1);
         let t0 = std::time::Instant::now();
         s.step_ticks(raw, ticks);
         ticks_since += ticks;
@@ -282,6 +306,20 @@ fn main() {
         avg[4] += (ms(t_scene, t3) - avg[4]) * 0.05;
         avg[5] += (gpu.gpu_ms() - avg[5]) * 0.05;
         frames = frames.wrapping_add(1);
+        #[cfg(feature = "benchmark")]
+        {
+            let p = benchmark::Phases {
+                sim_ms: ms(t0, t1),
+                sound_ms: ms(t1, t_sound),
+                wait_ms: ms(t_sound, t2),
+                scene_ms: ms(t2, t_scene),
+                submit_ms: ms(t_scene, t3),
+                end: t3,
+            };
+            if bench.end_frame(&s, &gpu, &p) {
+                break;
+            }
+        }
         if s.debug && frames % 30 == 0 {
             let window_s = (t3 - fps_window).as_secs_f32();
             fps_window = t3;
@@ -328,6 +366,8 @@ fn main() {
             ));
         }
     }
+    #[cfg(feature = "benchmark")]
+    bench.finish();
     // orig: Menu.OnButtonQuit saves first; leaving through HOME does the same.
     s.save();
 }
