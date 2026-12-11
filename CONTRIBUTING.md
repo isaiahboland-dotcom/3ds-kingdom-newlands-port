@@ -72,7 +72,7 @@ python3 tools/check_public_files.py
 
 `cargo fmt --all` (and `cargo fmt` inside `crates/n3ds`, which is outside the workspace) fixes formatting. Run it before you commit so the format check passes.
 
-For changes to the 3DS backend or anything performance-sensitive, please also test on hardware if you can, ideally on an Old 3DS, and say which model you used.
+For changes to the 3DS backend or anything performance-sensitive, please also test on hardware if you can, ideally on an Old 3DS, and say which model you used. The `benchmark` build (see `docs/perf.md`) gives repeatable frame times for a before/after comparison.
 
 ## Parity with the original
 
