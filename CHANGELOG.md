@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- A benchmark build for the 3DS (`cargo 3ds build --release --features
+  benchmark`): on launch it plays a scripted, input-free run on a fresh
+  island with a fixed seed (a crowd of citizens, a patrolling monarch, coin
+  payments, ten fast days and nights with troll and squid waves) for 18000
+  frames of one tick each, writes a CSV row per frame (frame and phase
+  times, entity counts, draw calls, memory) and a summary to
+  `sdmc:/3ds/kingdom-3ds/bench/`, and returns to the HOME Menu.
+  `tools/bench_compare.py` summarises one run or compares two. Normal
+  builds don't contain it; saves are never read or written in a benchmark
+  run. See `docs/perf.md`.
+
 ### Fixed
 
 - Release captured citizens when a squid is killed by any supported attack.
