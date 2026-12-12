@@ -67,3 +67,4 @@ regress-report.toml
 # Recorded benchmark results and local Claude notes
 /bench-results/
 /CLAUDE.md
+/dist-testing/

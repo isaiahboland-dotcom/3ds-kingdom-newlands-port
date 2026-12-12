@@ -21,6 +21,113 @@ new game, where this host averages ~0.03 ms, so budget roughly 100× (the
 old 6–10× estimate was far off). One tick must fit the
 16.7 ms frame alongside rendering (up to 4 catch-up ticks per frame).
 
+## Benchmark build (3DS)
+
+A repeatable, input-free stress run for comparing frame times between two
+builds on the same console. It is a build-time feature; a normal build
+contains none of it.
+
+```
+cd crates/n3ds
+cargo +nightly 3ds build --release --features benchmark
+```
+
+(with the usual devkitPro environment, see the README). Copy the `.3dsx` to
+the card and start it. For comparable numbers use the same console, the 3D
+slider off, and the same battery/charging state; run each build more than
+once (the console's own background activity adds noise).
+
+### What it does
+
+Skips saves entirely (no slot or unlocks file is read or written) and starts
+a fresh Land One with a fixed seed (`scene::bench::SEED`). Setup
+(`scene::bench::Script`) puts god mode on (full purse, unhurt monarch), the
+game clock at 8x, and 60 citizens around the campfire (10 beggars, 16
+peasants, 12 workers, 14 archers, 4 farmers, 4 knights), and finishes the
+construction sites. Then, for **18000 frames, one simulation tick each**:
+
+- The monarch gallops (walks for every third 10 s) between 16 units either
+  side of the campfire, holds pay a third of the time (sites, shops, beggars)
+  and taps the bag every 1.5 s, so coins keep flying and the purse pile moves.
+- Every 15 s all construction is finished, so the island keeps growing.
+- At 8x the 300 s of ticks make ten game days, so ten nights. Each night
+  brings a wave of 12 trolls, tough trolls and squids from both sides, every
+  third night 24. The engine has no blood moon; the larger wave stands in. The
+  normal director waves come on top.
+- Water, ground-light columns and the point lights of every torch and fire
+  burn as in play.
+
+Why frames and not seconds: with exactly one tick per frame (no catch-up
+ticks) the game does the same work in the same order on every run and every
+build, so only the time a frame takes differs and two runs compare frame for
+frame. The price is that wall time follows the frame rate: 5 minutes at 60
+FPS, about 10 at 30. A run still going after 20 minutes is cut short (marked
+in the summary file). Leaving through HOME also ends it early, with the data
+so far.
+
+Not covered: autosave stalls (saving is off), the pause menu, the map, and
+the sound's real SD streaming beyond what the island triggers. There are no
+particles in the engine to count; `arrows` and `coins` are the moving
+objects.
+
+### Output
+
+Files go to `sdmc:/3ds/kingdom-3ds/bench/`, the same folder the saves use:
+`run-NNN.csv` (frame rows) and `run-NNN-summary.csv` (header and one row), `NNN` counting up from the
+first free number. The CSV starts with `#` metadata lines (version, frames,
+seed, clock speed, whether the console is a New 3DS), then the header, then
+one row per frame. Rows are buffered in memory and appended to the card every
+1800 frames and at the end, so a crash keeps everything up to the last
+flush. A flush takes time; it is left out of the next frame's `frame_ms` and
+shown in its `io_ms` (the stats ignore it).
+
+| column | meaning |
+| ------ | ------- |
+| `frame` | frame index, from 0 |
+| `elapsed_ms` | since the first frame |
+| `frame_ms` | since the previous frame, minus `io_ms` |
+| `sim_ms` | the simulation tick |
+| `sound_ms` | sound mixing and cues |
+| `wait_ms` | from the sound to the frame begin: the vblank / GPU wait |
+| `scene_ms` | building the draw commands for both screens |
+| `submit_ms` | ending the frame: flush and queueing the GPU work |
+| `gpu_ms` | GPU time of the previous frame |
+| `io_ms` | card write time of the previous flush |
+| `day`, `hour` | game day (from 0) and hour of day |
+| `units`, `archers`, `workers` | citizens |
+| `enemies`, `arrows` | trolls (all kinds) and arrows in flight |
+| `coins` | coins lying about or flying |
+| `lights` | fire point lights this frame |
+| `draw_items` | items in the frame's draw list |
+| `draws`, `vertices` | draw calls and vertices this frame |
+| `mem_free_kb`, `linear_free_kb` | free application memory (heap and linear together) and free linear heap; sampled every 30 frames and held between |
+
+The phases are the same marks the debug overlay averages; `frame_ms` is the
+whole frame, so `frame_ms` is roughly `sim + sound + wait + scene + submit`
+plus whatever the loop itself costs. The summary file has the frame count,
+total ms, avg / min / p50 / p95 / p99 / max `frame_ms` (nearest-rank
+percentiles), the percent of frames over 16.7 ms and over 33.3 ms, and the
+average FPS.
+
+### Comparing runs
+
+```
+python3 -I tools/bench_compare.py run-001.csv                 # one run
+python3 -I tools/bench_compare.py baseline.csv candidate.csv  # A -> B
+```
+
+It prints each run's summary and phase averages, then the change from A to B
+in avg / p50 / p95 / p99 / max frame ms and FPS. Avg, p95 or p99 more than 5%
+slower (`--threshold N` changes it) is flagged `REGRESSION` and the exit
+status is 1.
+
+### Tests
+
+The script, the CSV and the statistics are in `scene::bench` and run on the
+host: `cargo test -p scene bench`, and `cargo test -p regress --test bench`
+(determinism, patrol, crowd and waves on a synthetic island). The timings
+and the card need a console; the host tests can't say how fast it runs.
+
 ## 2026-11-06 results
 
 | metric                  | before      | after       |
