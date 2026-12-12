@@ -11,6 +11,7 @@ pub mod saves;
 pub mod session;
 pub mod sheet;
 pub mod sound;
+pub mod stream;
 pub mod text;
 pub mod top;
 pub mod touch;
