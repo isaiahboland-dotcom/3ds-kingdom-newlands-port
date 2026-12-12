@@ -24,6 +24,7 @@
   or REPLACE. Unlocks in a file that failed to read at startup are merged
   in once it reads, never replaced by the defaults.
 - Recover the 3DS music queue after a corrupt or unreadable stereo stream.
+- Play a coin’s first ground impact at the point of contact.
 
 ## 1.4.0 — 2026-11-17
 
