@@ -18,7 +18,8 @@
   `sdmc:/3ds/kingdom-3ds/bench/`, and returns to the HOME Menu.
   `tools/bench_compare.py` summarises one run or compares two. Normal
   builds don't contain it; saves are never read or written in a benchmark
-  run. See `docs/perf.md`.
+  run. The CSV header records the build and whether the authored animation
+  data was loaded. See `docs/perf.md`.
 
 ### Changed
 

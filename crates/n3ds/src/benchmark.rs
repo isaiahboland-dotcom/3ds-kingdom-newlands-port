@@ -72,17 +72,19 @@ fn append(path: &str, text: &str) -> bool {
 
 impl Bench {
     /// Sets the (fresh) session up for the run and opens the CSV.
-    pub fn new(s: &mut Session) -> Bench {
+    pub fn new(s: &mut Session, authored: bool) -> Bench {
         let (csv, summary) = next_run();
         let mut new3ds = false;
         let _ = unsafe { ctru_sys::APT_CheckNew3DS(&mut new3ds) };
         let head = format!(
-            "# kingdom-3ds benchmark\n# version={}\n# frames={} seed={} clock_speed={}\n# new3ds={}\n{}\n",
+            "# kingdom-3ds benchmark\n# version={}\n# build={}\n# frames={} seed={} clock_speed={}\n# new3ds={} authored={}\n{}\n",
             env!("CARGO_PKG_VERSION"),
+            option_env!("KINGDOM_BUILD").unwrap_or("unknown"),
             bench::FRAMES,
             bench::SEED,
             bench::CLOCK_SPEED,
             new3ds,
+            authored,
             bench::HEADER,
         );
         let write_failed = !append(&csv, &head);

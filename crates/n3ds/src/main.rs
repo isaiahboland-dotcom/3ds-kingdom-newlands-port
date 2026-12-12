@@ -155,7 +155,7 @@ fn main() {
         s
     };
     #[cfg(feature = "benchmark")]
-    let mut bench = benchmark::Bench::new(&mut s);
+    let mut bench = benchmark::Bench::new(&mut s, sheet.authored().is_some());
     let mut cap_saved = s.cap30;
     // When the last frame began (after the vblank wait), for the 30 FPS cap.
     let mut begun = std::time::Instant::now();
