@@ -110,6 +110,7 @@ pub fn on_event(
         },
         GameEvent::Coin(c) => match c {
             CoinEvent::HitGround => cue(w.audio.sound("Coin.hitGroundSound"), monarch),
+            CoinEvent::HitGroundAt { x } => cue(w.audio.sound("Coin.hitGroundSound"), Some(x)),
             CoinEvent::PickedUp(Who::Unit(u)) => {
                 cue(w.audio.sound("Wallet.pickupSound"), unit_x(g, u))
             }
@@ -796,6 +797,51 @@ mod tests {
         mixer.failed = Some(1); // the backend reports the terminal source as stopped
         player.update(&mut s, &Sheet::default(), &mut mixer, game::state::TICK);
         assert_eq!(mixer.plays.iter().map(|p| p.0).collect::<Vec<_>>(), [0, 1]);
+    }
+
+    #[test]
+    fn coin_impact_uses_event_position_for_symmetric_pan_and_distant_silence() {
+        let mut world = test_world();
+        world.audio.refs.push(("Coin.hitGroundSound".into(), 0));
+        world.audio.sounds.push(SoundDef {
+            clips: vec![0],
+            volume: 1.0,
+            spatial: 1.0,
+            min_distance: 1.0,
+            max_distance: 10.0,
+            max_simultaneous: 8,
+            ..Default::default()
+        });
+        let mut game = GameState::new(&world, 0, 1);
+        game.monarch.x = 0.0;
+        let mut player = Player::new(&world);
+        let mut mixer = MixerLog::default();
+        for x in [-30.0, -5.0, 5.0, 30.0] {
+            game.coins.drop(
+                Who::Unit(9),
+                (x, 0.01),
+                (0.0, -1.0),
+                game::coins::Policy::Nobody,
+                None,
+                None,
+            );
+            let mut events = Vec::new();
+            game.coins
+                .update(game::state::TICK, &[], |e| events.push(GameEvent::Coin(e)));
+            game.coins.list.clear(); // no entity lookup can supply its position now
+            let mut cues = Vec::new();
+            for event in events {
+                on_event(&world, &game, &event, &mut cues, &mut Vec::new());
+            }
+            assert_eq!(cues.len(), 1);
+            assert_eq!(cues[0].x, Some(x));
+            player.start(&world, &mut mixer, cues[0], 0.0);
+        }
+        assert_eq!(mixer.plays.len(), 2);
+        assert!(mixer.plays[0].1 > 0.0);
+        assert_eq!(mixer.plays[0].1, mixer.plays[1].1);
+        assert_eq!(mixer.plays[0].2, -mixer.plays[1].2);
+        assert!(mixer.plays[0].2 < 0.0);
     }
 
     #[test]
