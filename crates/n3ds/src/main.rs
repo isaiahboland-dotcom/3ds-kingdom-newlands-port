@@ -47,7 +47,18 @@ fn fail(gfx: &Gfx, hid: &mut Hid, apt: &Apt, msg: &str) {
     }
 }
 
-fn load() -> Result<(WorldData, u32, Sheet), String> {
+/// Whether this is a New 3DS (or New 2DS XL). The authored animation data
+/// costs several milliseconds of CPU per frame, which an Old 3DS can't spare.
+/// Needs the APT service. A failed query counts as an Old 3DS, which is the
+/// safe side: it keeps the legacy renderer.
+fn is_new_3ds() -> bool {
+    let mut new = false;
+    // SAFETY: `new` outlives the call, and APT is initialised by `Apt::new`.
+    let res = unsafe { ctru_sys::APT_CheckNew3DS(&mut new) };
+    res >= 0 && new
+}
+
+fn load(new_3ds: bool) -> Result<(WorldData, u32, Sheet), String> {
     let bytes =
         std::fs::read(format!("{ROMFS}/world.bin")).map_err(|e| format!("world.bin: {e}"))?;
     let world: WorldData = postcard::from_bytes(&bytes).map_err(|e| format!("world.bin: {e}"))?;
@@ -58,10 +69,16 @@ fn load() -> Result<(WorldData, u32, Sheet), String> {
         postcard::from_bytes(&sheet_bytes).map_err(|e| format!("sheet.bin: {e}"))?;
     sheet.validate()?;
     sheet.link(&world.sprites);
-    let authored_error = match read_file(format!("{ROMFS}/{FILENAME}")) {
-        Ok(bytes) => sheet.install_authored(&bytes, world_id, &world).err(),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => Some(e.to_string()),
+    // Only a New 3DS draws the authored animation. An Old 3DS keeps the
+    // legacy renderer even if `animation.bin` is in the romfs.
+    let authored_error = if new_3ds {
+        match read_file(format!("{ROMFS}/{FILENAME}")) {
+            Ok(bytes) => sheet.install_authored(&bytes, world_id, &world).err(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => Some(e.to_string()),
+        }
+    } else {
+        None
     };
     if let Some(e) = authored_error {
         eprintln!("ignoring {FILENAME}: {e}");
@@ -84,7 +101,8 @@ fn main() {
             return;
         }
     };
-    let (world, world_id, sheet) = match load() {
+    let new_3ds = is_new_3ds();
+    let (world, world_id, sheet) = match load(new_3ds) {
         Ok(v) => v,
         Err(e) => {
             fail(&gfx, &mut hid, &apt, &e);
