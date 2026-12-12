@@ -6,6 +6,9 @@
 
 - Fade in the red moon and play its cue when a portal accepts a flagged
   boss wave. At dawn, fade back to the current weather lighting.
+- Extract and draw authored sprite transforms and animation curves from an
+  optional animation pack extension. Existing world data, sheets, and
+  saves keep their formats.
 
 ### Changed
 

@@ -528,6 +528,7 @@ version = "1.4.0"
 dependencies = [
  "game",
  "platform",
+ "postcard",
  "serde",
 ]
 

@@ -21,6 +21,7 @@ use game::controls::RawInput;
 use game::data::WorldData;
 use game::save;
 use game::state::TICK;
+use scene::authored::{read_file, FILENAME};
 use scene::session::Session;
 use scene::sheet::Sheet;
 use scene::{top, touch};
@@ -57,6 +58,14 @@ fn load() -> Result<(WorldData, u32, Sheet), String> {
         postcard::from_bytes(&sheet_bytes).map_err(|e| format!("sheet.bin: {e}"))?;
     sheet.validate()?;
     sheet.link(&world.sprites);
+    let authored_error = match read_file(format!("{ROMFS}/{FILENAME}")) {
+        Ok(bytes) => sheet.install_authored(&bytes, world_id, &world).err(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => Some(e.to_string()),
+    };
+    if let Some(e) = authored_error {
+        eprintln!("ignoring {FILENAME}: {e}");
+    }
     Ok((world, world_id, sheet))
 }
 
@@ -203,18 +212,15 @@ fn main() {
             chorded = false;
         }
         let select = held.contains(KeyPad::SELECT);
-        let mut diagnostics = platform::diagnostics::RenderDiagnostics {
-            painter: gpu.painter,
-            reflection: gpu.reflect_mode,
-        };
-        diagnostics.update(
-            s.debug,
-            down.contains(KeyPad::X),
-            down.contains(KeyPad::Y),
-            select,
-        );
-        gpu.painter = diagnostics.painter;
-        gpu.reflect_mode = diagnostics.reflection;
+        // Compare the depth-sorted renderer with plain painter's order.
+        if down.contains(KeyPad::X) {
+            gpu.painter = !gpu.painter;
+        }
+        // Dev: if the water's reflection comes out mirrored or misplaced,
+        // Y tries the other ways of reading the copied screen.
+        if down.contains(KeyPad::Y) && !select {
+            gpu.reflect_mode = (gpu.reflect_mode + 1) % 4;
+        }
         let raw = if map_open || s.paused {
             RawInput::default()
         } else {
