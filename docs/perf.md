@@ -72,10 +72,15 @@ objects.
 
 ### Output
 
+Set `KINGDOM_BUILD` to the commit when you build (for example
+`KINGDOM_BUILD=$(git rev-parse --short HEAD) cargo +nightly 3ds build --release --features benchmark`),
+so the CSV header records which build produced it (`# build=`); it says `unknown` otherwise.
+
 Files go to `sdmc:/3ds/kingdom-3ds/bench/`, the same folder the saves use:
 `run-NNN.csv` (frame rows) and `run-NNN-summary.csv` (header and one row), `NNN` counting up from the
 first free number. The CSV starts with `#` metadata lines (version, frames,
-seed, clock speed, whether the console is a New 3DS), then the header, then
+seed, clock speed, whether the console is a New 3DS, and whether the authored
+animation data was loaded), then the header, then
 one row per frame. Rows are buffered in memory and appended to the card every
 1800 frames and at the end, so a crash keeps everything up to the last
 flush. A flush takes time; it is left out of the next frame's `frame_ms` and
