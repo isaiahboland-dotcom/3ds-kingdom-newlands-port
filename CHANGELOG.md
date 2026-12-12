@@ -19,7 +19,8 @@
   `tools/bench_compare.py` summarises one run or compares two. Normal
   builds don't contain it; saves are never read or written in a benchmark
   run. The CSV header records the build and whether the authored animation
-  data was loaded. See `docs/perf.md`.
+  data was loaded. `--features benchmark-authored` loads the animation data on
+  an Old 3DS too, to measure its cost. See `docs/perf.md`.
 
 ### Changed
 

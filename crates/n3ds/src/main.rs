@@ -109,7 +109,8 @@ fn main() {
         }
     };
     let new_3ds = is_new_3ds();
-    let (world, world_id, sheet) = match load(new_3ds) {
+    // `benchmark-authored` loads the animation data on any model, to measure it.
+    let (world, world_id, sheet) = match load(new_3ds || cfg!(feature = "benchmark-authored")) {
         Ok(v) => v,
         Err(e) => {
             fail(&gfx, &mut hid, &apt, &e);

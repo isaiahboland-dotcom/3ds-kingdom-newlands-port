@@ -25,6 +25,9 @@ citro3d-sys = { git = "https://github.com/rust3ds/citro3d-rs.git" }
 # per-frame timings to the SD card and exits (docs/perf.md). Off by default;
 # a normal build contains none of it.
 benchmark = ["scene/bench"]
+# A benchmark build that also loads animation.bin on an Old 3DS, so the cost of
+# the authored animation can be measured on the console that cannot afford it.
+benchmark-authored = ["benchmark"]
 
 [package.metadata.cargo-3ds]
 # Built by `tools/pack3ds` from your own extracted assets (never committed).

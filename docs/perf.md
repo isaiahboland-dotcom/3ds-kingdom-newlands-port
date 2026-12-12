@@ -70,6 +70,10 @@ the sound's real SD streaming beyond what the island triggers. There are no
 particles in the engine to count; `arrows` and `coins` are the moving
 objects.
 
+`--features benchmark-authored` is the same build with the authored animation data
+loaded on any model (a normal build loads it only on a New 3DS), to measure what it costs an Old 3DS.
+Put `animation.bin` in the romfs first; the CSV header then says `authored=true`.
+
 ### Output
 
 Set `KINGDOM_BUILD` to the commit when you build (for example
