@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Fade in the red moon and play its cue when a portal accepts a flagged
+  boss wave. At dawn, fade back to the current weather lighting.
+
 ### Changed
 
 - The pause menu's 30 FPS button is recommended on an Old 3DS when the frame
