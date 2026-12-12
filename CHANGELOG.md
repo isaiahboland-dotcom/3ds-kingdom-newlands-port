@@ -25,6 +25,7 @@
   in once it reads, never replaced by the defaults.
 - Recover the 3DS music queue after a corrupt or unreadable stereo stream.
 - Play a coin’s first ground impact at the point of contact.
+- Restrict 3DS rendering diagnostics to debug mode and restore defaults on exit.
 
 ## 1.4.0 — 2026-11-17
 

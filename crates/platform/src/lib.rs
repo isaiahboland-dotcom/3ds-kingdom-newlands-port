@@ -5,6 +5,8 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
+pub mod diagnostics;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReadError;
 
