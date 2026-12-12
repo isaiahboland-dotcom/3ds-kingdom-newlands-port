@@ -1788,6 +1788,7 @@ fn draw_world<R: Renderer>(c: &mut Ctx<R>) {
         .filter_map(|(_, item)| fire_item(s, item))
         .filter_map(|(at, fire, seed)| fire_light(s, at, &fire, seed))
         .collect();
+    crate::bench::note_draw(items.len(), c.lights.len());
     for (key, item) in items {
         c.r.depth(stereo_depth(-key.2 - game_z));
         match item {
