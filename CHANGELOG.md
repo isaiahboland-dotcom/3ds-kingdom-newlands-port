@@ -12,6 +12,9 @@
 
 ### Changed
 
+- The 3DS loads the authored animation data (`animation.bin`) only on a New
+  3DS. An Old 3DS keeps the legacy renderer even when the file is installed,
+  because drawing it costs an Old 3DS several milliseconds of CPU per frame.
 - The pause menu's 30 FPS button is recommended on an Old 3DS when the frame
   rate swings between the 50s and 30. Even steady 30 FPS is playable, but the
   constant drop and rise can feel stuttery.
