@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- The pause menu's 30 FPS button is recommended on an Old 3DS when the frame
+  rate swings between the 50s and 30. Even steady 30 FPS is playable, but the
+  constant drop and rise can feel stuttery.
+
 ### Fixed
 
 - Release captured citizens when a squid is killed by any supported attack.

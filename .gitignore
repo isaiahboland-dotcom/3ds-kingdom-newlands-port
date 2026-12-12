@@ -63,3 +63,7 @@ regress-report.toml
 # Original-game harness build output
 /tools/orig-harness/plugin/bin/
 /tools/orig-harness/plugin/obj/
+
+# Recorded benchmark results and local Claude notes
+/bench-results/
+/CLAUDE.md
