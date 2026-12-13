@@ -1204,23 +1204,21 @@ fn draw_part<R: Renderer>(c: &mut Ctx<R>, o: &game::level::Object, pi: usize) {
     );
     // orig: Banner.AssignColorAndPattern(): the coat of arms' pattern on the
     // cloth, and its emblem in the emblem color.
-    let name = st
-        .sprite
-        .map_or("", |id| s.world.sprites[id as usize].as_str());
+    let flags = st.sprite.map_or(0, |id| c.sheet.world_flags(id));
     let look = s.game.look;
-    let mut cloth = heraldry::is_cloth(name);
-    let emblem = if name.starts_with(heraldry::PATTERN) {
+    let mut cloth = flags & heraldry::CLOTH != 0;
+    let emblem = if flags & heraldry::IS_PATTERN != 0 {
         if let Some(id) = heraldry::pattern(c.sheet, look) {
             sprite = id;
         }
         false
-    } else if name.starts_with(heraldry::EMBLEM) {
+    } else if flags & heraldry::IS_EMBLEM != 0 {
         if let Some(id) = heraldry::emblem(c.sheet, look) {
             sprite = id;
         }
         true
     } else {
-        name == heraldry::BORDER_ICON
+        flags & heraldry::IS_BORDER_ICON != 0
     };
     if emblem {
         let [r, g, b] = s.game.coat.emblem;
@@ -1310,6 +1308,7 @@ fn draw_price_slots<R: Renderer>(c: &mut Ctx<R>) {
 }
 
 /// Clip name prefix per role (the animator controllers' clip names).
+#[cfg(test)]
 fn role_clip(role: Role) -> &'static str {
     match role {
         Role::Beggar => "beggar",
@@ -1391,8 +1390,57 @@ fn draw_loose_part<R: Renderer>(c: &mut Ctx<R>, i: usize) {
     c.world_lit(sprite, at, Draw::tint(tint).angle(-a));
 }
 
-fn draw_unit_at<R: Renderer>(c: &mut Ctx<R>, u: &game::units::Unit, x: f32, y: f32) {
-    let state = match u.anim() {
+/// Animator state suffix per unit animation. Indexed by `unit_state_index`.
+pub(crate) const UNIT_STATES: [&str; 9] = [
+    "idle", "walk", "run", "hammer", "shoot", "stunned", "work", "slash", "push",
+];
+
+fn unit_state_index(a: Anim) -> usize {
+    match a {
+        Anim::Idle => 0,
+        Anim::Walk => 1,
+        Anim::Run => 2,
+        Anim::Hammer => 3,
+        Anim::Shoot => 4,
+        Anim::Stunned => 5,
+        Anim::Farm => 6,
+        Anim::Slash => 7,
+        Anim::Push => 8,
+    }
+}
+
+/// Clip name prefixes of units. Indexed by `unit_prefix_index`: the roles in
+/// declaration order, then the soldier archer.
+pub(crate) const UNIT_PREFIXES: [&str; 7] = [
+    "beggar",
+    "peasant",
+    "worker",
+    "archer",
+    "farmer",
+    "knight",
+    "archer_soldier",
+];
+
+fn unit_prefix_index(soldier: bool, role: Role) -> usize {
+    // orig: Archer.ConvertToSoldier swaps in the soldier animator.
+    if soldier {
+        return 6;
+    }
+    match role {
+        Role::Beggar => 0,
+        Role::Peasant => 1,
+        Role::Worker => 2,
+        Role::Archer => 3,
+        Role::Farmer => 4,
+        Role::Knight => 5,
+    }
+}
+
+/// Name of the clip a unit plays, built the slow way. The draw path looks the
+/// clip up through `Sheet::unit_clip`; tests check the two agree.
+#[cfg(test)]
+fn unit_clip_name(soldier: bool, role: Role, anim: Anim) -> String {
+    let state = match anim {
         Anim::Idle => "idle",
         Anim::Walk => "walk",
         Anim::Run => "run",
@@ -1403,13 +1451,28 @@ fn draw_unit_at<R: Renderer>(c: &mut Ctx<R>, u: &game::units::Unit, x: f32, y: f
         Anim::Slash => "slash",
         Anim::Push => "push",
     };
-    // orig: Archer.ConvertToSoldier swaps in the soldier animator.
-    let prefix = if u.soldier {
+    let prefix = if soldier {
         "archer_soldier"
     } else {
-        role_clip(u.role)
+        role_clip(role)
     };
-    let Some(sprite) = c.frame(&format!("{prefix}_{state}"), u.anim_t) else {
+    format!("{prefix}_{state}")
+}
+
+fn draw_unit_at<R: Renderer>(c: &mut Ctx<R>, u: &game::units::Unit, x: f32, y: f32) {
+    let anim = u.anim();
+    let sprite = match c.sheet.unit_clip(
+        unit_prefix_index(u.soldier, u.role) * UNIT_STATES.len() + unit_state_index(anim),
+    ) {
+        Some(clip) => clip.and_then(|k| k.sprite("", u.anim_t)),
+        // Authored clips or an unlinked sheet: look the name up.
+        None => {
+            let state = UNIT_STATES[unit_state_index(anim)];
+            let prefix = UNIT_PREFIXES[unit_prefix_index(u.soldier, u.role)];
+            c.frame(&format!("{prefix}_{state}"), u.anim_t)
+        }
+    };
+    let Some(sprite) = sprite else {
         return;
     };
     // orig: Character: SpriteFX.recolorA = outfit, recolorB = skin.
@@ -2083,6 +2146,144 @@ mod tests {
         fn add(&mut self, _: super::Rect, _: super::Color) {}
         fn circle(&mut self, _: f32, _: f32, _: f32, _: super::Color) {}
         fn circle_lines(&mut self, _: f32, _: f32, _: f32, _: f32, _: super::Color) {}
+    }
+
+    /// A linked sheet with a clip for most unit names (a few left out), and
+    /// banner sprites for some pattern and emblem indices.
+    fn lookup_sheet(world_sprites: &[String]) -> super::Sheet {
+        let mut sheet = super::Sheet::default();
+        let mut n = 0;
+        for p in super::UNIT_PREFIXES {
+            for st in super::UNIT_STATES {
+                n += 1;
+                if n % 5 == 0 {
+                    continue;
+                }
+                sheet.clips.push((
+                    format!("{p}_{st}"),
+                    crate::sheet::Clip {
+                        length: 1.0,
+                        looping: true,
+                        sprites: vec![(String::new(), vec![(0.0, n), (0.5, n + 100)])],
+                        offsets: vec![],
+                    },
+                ));
+            }
+        }
+        for i in (0..=255).step_by(3) {
+            sheet.names.push(format!("{}{i}", crate::heraldry::PATTERN));
+        }
+        for i in (0..=255).step_by(5) {
+            sheet.names.push(format!("{}{i}", crate::heraldry::EMBLEM));
+        }
+        sheet.link(world_sprites);
+        sheet
+    }
+
+    #[test]
+    fn unit_clip_table_matches_name_lookup_for_every_kind_and_state() {
+        use game::data::Role;
+        use game::units::Anim;
+        let sheet = lookup_sheet(&[]);
+        let roles = [
+            Role::Beggar,
+            Role::Peasant,
+            Role::Worker,
+            Role::Archer,
+            Role::Farmer,
+            Role::Knight,
+        ];
+        let anims = [
+            Anim::Idle,
+            Anim::Walk,
+            Anim::Run,
+            Anim::Hammer,
+            Anim::Shoot,
+            Anim::Stunned,
+            Anim::Farm,
+            Anim::Slash,
+            Anim::Push,
+        ];
+        let mut found = 0;
+        for soldier in [false, true] {
+            for role in roles {
+                for anim in anims {
+                    let i = super::unit_prefix_index(soldier, role) * super::UNIT_STATES.len()
+                        + super::unit_state_index(anim);
+                    let name = super::unit_clip_name(soldier, role, anim);
+                    let old = sheet.clip(&name);
+                    let new = sheet.unit_clip(i).expect("linked sheet resolves units");
+                    assert_eq!(old, new, "{name}");
+                    for t in [0.0, 0.1, 0.37, 1.0, 5.5] {
+                        assert_eq!(
+                            sheet.frame(&name, "", t).flatten(),
+                            new.and_then(|k| k.sprite("", t)),
+                            "{name} at {t}"
+                        );
+                    }
+                    found += new.is_some() as usize;
+                }
+            }
+        }
+        assert!(
+            found > 0 && found < 2 * 6 * 9,
+            "fixture mixes hits and misses"
+        );
+        assert!(super::Sheet::default().unit_clip(0).is_none());
+    }
+
+    #[test]
+    fn heraldry_tables_match_string_lookups() {
+        use crate::heraldry;
+        let names: Vec<String> = [
+            "",
+            "panel",
+            "banner_1_pattern_3",
+            "banner_1_emblem_20",
+            "border_banner",
+            "border_banner_icon",
+            "boat_sail_open",
+            "boat_sail_",
+            "banner_1_pattern_",
+            "x_banner_1_emblem_1",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
+        let sheet = lookup_sheet(&names);
+        for (i, n) in names.iter().enumerate() {
+            let f = sheet.world_flags(i as u16);
+            assert_eq!(f & heraldry::CLOTH != 0, heraldry::is_cloth(n), "{n}");
+            assert_eq!(
+                f & heraldry::IS_PATTERN != 0,
+                n.starts_with(heraldry::PATTERN)
+            );
+            assert_eq!(
+                f & heraldry::IS_EMBLEM != 0,
+                n.starts_with(heraldry::EMBLEM)
+            );
+            assert_eq!(
+                f & heraldry::IS_BORDER_ICON != 0,
+                n == heraldry::BORDER_ICON
+            );
+        }
+        assert_eq!(sheet.world_flags(names.len() as u16), 0);
+        let mut hits = 0;
+        for pattern in 0..=u8::MAX {
+            for emblem in [pattern, 255 - pattern] {
+                let look = game::kingdom::Look {
+                    queen: false,
+                    pattern,
+                    emblem,
+                };
+                let p = sheet.id(&format!("{}{}", heraldry::PATTERN, look.pattern));
+                let e = sheet.id(&format!("{}{}", heraldry::EMBLEM, look.emblem));
+                assert_eq!(heraldry::pattern(&sheet, look), p);
+                assert_eq!(heraldry::emblem(&sheet, look), e);
+                hits += p.is_some() as usize + e.is_some() as usize;
+            }
+        }
+        assert!(hits > 0);
     }
 
     fn animation_world() -> game::data::WorldData {
