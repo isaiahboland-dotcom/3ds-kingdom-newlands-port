@@ -21,12 +21,36 @@ pub fn is_cloth(sprite: &str) -> bool {
     sprite.starts_with(PATTERN) || sprite == "border_banner" || sprite.starts_with("boat_sail_")
 }
 
+/// Bits of `flags`, which classify a world sprite's name once, when the sheet
+/// is linked, instead of comparing strings for every part drawn.
+pub const CLOTH: u8 = 1;
+pub const IS_PATTERN: u8 = 2;
+pub const IS_EMBLEM: u8 = 4;
+pub const IS_BORDER_ICON: u8 = 8;
+
+pub fn flags(sprite: &str) -> u8 {
+    let mut f = 0;
+    if is_cloth(sprite) {
+        f |= CLOTH;
+    }
+    if sprite.starts_with(PATTERN) {
+        f |= IS_PATTERN;
+    }
+    if sprite.starts_with(EMBLEM) {
+        f |= IS_EMBLEM;
+    }
+    if sprite == BORDER_ICON {
+        f |= IS_BORDER_ICON;
+    }
+    f
+}
+
 pub fn pattern(sheet: &Sheet, look: Look) -> Option<u32> {
-    sheet.id(&format!("{PATTERN}{}", look.pattern))
+    sheet.pattern(look.pattern)
 }
 
 pub fn emblem(sheet: &Sheet, look: Look) -> Option<u32> {
-    sheet.id(&format!("{EMBLEM}{}", look.emblem))
+    sheet.emblem(look.emblem)
 }
 
 /// The steed's rider child: its clip track, its sprite when a clip doesn't
