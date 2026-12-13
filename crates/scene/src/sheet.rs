@@ -150,6 +150,18 @@ pub struct Sheet {
     /// `WorldData::sprites` id → sprite here.
     #[serde(skip)]
     world: Vec<Option<u32>>,
+    /// Clip of each unit prefix and state (`top::UNIT_PREFIXES` x
+    /// `top::UNIT_STATES`), resolved at link time. Empty until linked.
+    #[serde(skip)]
+    unit_clips: Vec<Option<usize>>,
+    /// `heraldry::flags` of each `WorldData` sprite name.
+    #[serde(skip)]
+    world_flags: Vec<u8>,
+    /// Banner pattern and emblem sprites by `Look` index.
+    #[serde(skip)]
+    patterns: Vec<Option<u32>>,
+    #[serde(skip)]
+    emblems: Vec<Option<u32>>,
     #[serde(skip)]
     glyph_index: Map<char, (Option<u32>, f32)>,
 }
@@ -227,6 +239,26 @@ impl Sheet {
             .iter()
             .map(|n| self.index.get(n).copied())
             .collect();
+        self.unit_clips = crate::top::UNIT_PREFIXES
+            .iter()
+            .flat_map(|p| {
+                crate::top::UNIT_STATES
+                    .iter()
+                    .map(move |st| format!("{p}_{st}"))
+            })
+            .map(|n| self.clip_index.get(&n).copied())
+            .collect();
+        self.world_flags = world_sprites
+            .iter()
+            .map(|n| crate::heraldry::flags(n))
+            .collect();
+        let by_index = |prefix: &str| -> Vec<Option<u32>> {
+            (0..=u8::MAX)
+                .map(|i| self.index.get(&format!("{prefix}{i}")).copied())
+                .collect()
+        };
+        self.patterns = by_index(crate::heraldry::PATTERN);
+        self.emblems = by_index(crate::heraldry::EMBLEM);
         self.glyph_index = self.font.glyphs.iter().map(|g| (g.0, (g.1, g.2))).collect();
     }
 
@@ -242,6 +274,30 @@ impl Sheet {
     /// The sprite for a `WorldData` sprite id.
     pub fn world(&self, id: u16) -> Option<u32> {
         self.world.get(id as usize).copied().flatten()
+    }
+
+    /// The clip for unit prefix/state number `i` (see `unit_clips`). The
+    /// outer none means "not resolved, look it up by name": the sheet is not
+    /// linked or authored clips may override the packed ones.
+    pub(crate) fn unit_clip(&self, i: usize) -> Option<Option<&Clip>> {
+        if self.authored.is_some() {
+            return None;
+        }
+        let k = self.unit_clips.get(i)?;
+        Some(k.map(|k| &self.clips[k].1))
+    }
+
+    /// `heraldry::flags` of a `WorldData` sprite.
+    pub(crate) fn world_flags(&self, id: u16) -> u8 {
+        self.world_flags.get(id as usize).copied().unwrap_or(0)
+    }
+
+    pub fn pattern(&self, i: u8) -> Option<u32> {
+        self.patterns.get(i as usize).copied().flatten()
+    }
+
+    pub fn emblem(&self, i: u8) -> Option<u32> {
+        self.emblems.get(i as usize).copied().flatten()
     }
 
     pub fn clip(&self, name: &str) -> Option<&Clip> {
