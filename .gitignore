@@ -68,3 +68,6 @@ regress-report.toml
 /bench-results/
 /CLAUDE.md
 /dist-testing/
+
+# Held PR worktrees (#10 follow-up, #11)
+/dev/
