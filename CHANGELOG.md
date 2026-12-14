@@ -31,6 +31,13 @@
   rate swings between the 50s and 30. Even steady 30 FPS is playable, but the
   constant drop and rise can feel stuttery.
 
+- Faster scene drawing on the Old 3DS: unit clips, heraldry patterns and
+  emblems, and world-sprite flags are resolved once when the sprite sheet is
+  linked instead of by string lookups every frame. On the benchmark route
+  this cut scene time by about 1.3 ms per frame (average 46.9 to 55.8 fps),
+  and the share of frames over budget fell from 11.8% to 4.6%. Output is
+  unchanged: the regression sweep hashes are identical.
+
 ### Fixed
 
 - Release captured citizens when a squid is killed by any supported attack.
