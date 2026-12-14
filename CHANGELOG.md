@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-12-14
 
 ### Added
 
@@ -37,6 +37,9 @@
   this cut scene time by about 1.3 ms per frame (average 46.9 to 55.8 fps),
   and the share of frames over budget fell from 11.8% to 4.6%. Output is
   unchanged: the regression sweep hashes are identical.
+
+- New 3DS testing has not been conducted for this release: the New 3DS
+  animation path and the model gate are untested on real New 3DS hardware.
 
 ### Fixed
 
