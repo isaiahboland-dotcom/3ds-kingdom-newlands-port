@@ -8,7 +8,19 @@
 
 # Kingdom: New Lands for Nintendo 3DS
 
+<p align="center">
+  <a href="https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/isaiahboland-dotcom/3ds-kingdom-newlands-port?label=release"></a>
+  <a href="https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/isaiahboland-dotcom/3ds-kingdom-newlands-port/total"></a>
+  <a href="https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/isaiahboland-dotcom/3ds-kingdom-newlands-port/ci.yml?branch=main&label=CI"></a>
+  <img alt="Runs on Nintendo 3DS" src="https://img.shields.io/badge/runs%20on-Nintendo%203DS-informational">
+  <img alt="Installer for Windows and Linux" src="https://img.shields.io/badge/installer-Windows%20%7C%20Linux-informational">
+  <img alt="Minimum Rust version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fisaiahboland-dotcom%2F3ds-kingdom-newlands-port%2Fmain%2FCargo.toml&query=%24.workspace.package%5B%27rust-version%27%5D&prefix=v&label=rust&color=orange">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/isaiahboland-dotcom/3ds-kingdom-newlands-port"></a>
+</p>
+
 An unofficial Rust reimplementation of **Kingdom: New Lands**, with a desktop backend for development and a Nintendo 3DS backend. You must supply your own PC copy of the game and convert its assets locally.
+
+**What you need to play:** a 3DS that runs homebrew (the Homebrew Launcher for `.3dsx`, or custom firmware for `.cia`), your own PC copy of Kingdom: New Lands, and an SD card. For the quickest route, jump to [the installer package](#the-easy-way-the-installer-package).
 
 Game files, decompiled C# references, extracted art, music, fonts, and level data are excluded from Git. The MIT license in [LICENSE](LICENSE) applies to this project's code; it does not grant rights to the original game or extracted material. Builds containing converted assets are for your own use and should not be uploaded to this repository or its releases.
 
@@ -16,19 +28,19 @@ This project is not affiliated with or endorsed by Raw Fury or Noio. Kingdom and
 
 ## Status
 
-The project implements the core simulation, island progression, saves, shared screen rendering, desktop audio, and a 3DS backend with controls, SD saves, DSP audio, and stereoscopic rendering. It is a work in progress: mainly issues with lighting especially at night and around torches/campfire and fixing minor bugs and glitches that may appear alongside optimizations to get a smoother experience on the o3ds. See [deviations](docs/deviations.md), [systems](docs/systems.md), and [performance notes](docs/perf.md).
+The project implements the core simulation, island progression, saves, shared screen rendering, desktop audio, and a 3DS backend with controls, SD saves, DSP audio, and stereoscopic rendering. It is a work in progress. The main open work is lighting, especially at night and around torches and the campfire, plus minor bugs and glitches and optimizations for a smoother experience on the Old 3DS. See [deviations](docs/deviations.md), [systems](docs/systems.md), and [performance notes](docs/perf.md).
 
 The 3DS backend enables the faster CPU mode where supported. There is currently no user-facing performance tier option. Mod support is not included.
 
-Experimental Stereoscopic 3D
+Stereoscopic 3D is supported and experimental.
 
-O3ds is supported although there can be some stuttering encountered when multiple farmers are giving you a lot of coins, and when many builders are at work. I am working on further optimizations with the help of AI
+The Old 3DS is supported, although it can stutter when several farmers are handing you a lot of coins, or when many builders are at work. I am working on further optimizations with the help of AI.
 
 ### Performance on Old 3DS
 
 Measured on an Old 3DS XL during the first days of a new game:
 
-| | FPS |
+| Situation | FPS |
 |---|---|
 | Idle | 57.9 |
 | Typical gameplay | about 26–35, depending on what's happening |
@@ -86,7 +98,7 @@ Notes: the `.cia` option is experimental, especially on Windows. The packages ar
 
 If you'd rather build from source (to change the code, run the desktop version, or because there's no package for your system), you can do it by hand. There are two ways to build the game: the **automated install** (`build.sh`) installs every dependency and builds everything in one command, while the **manual install** lets you run each step yourself.
 
-### Automated install
+#### Automated install
 
 Written for Debian/Ubuntu, Fedora, and Arch based distros (including Mint, Pop!_OS, Manjaro, EndeavourOS, and CachyOS). It has only been tested on Arch based distros so far; **Debian and Fedora remain untested**, in particular the automatic devkitPro install (Fedora has no official devkitPro packages, so that route is a best effort). If a step fails there, set `INSTALL_DEPS=no` in `.env`, install the dependencies by hand as described under [Manual install](#manual-install), and run `./build.sh` again; reports are welcome. You need your own PC copy of Kingdom: New Lands; the Steam **Linux** build is what the port is developed against.
 
@@ -120,11 +132,11 @@ Paths may contain spaces without quotes and may use `~` or `$HOME`. Variables al
 
 When it finishes, copy everything inside `dist/sdcard/` onto the root of your SD card, merging folders (existing saves are kept). Launch `kingdom.3dsx` from the Homebrew Launcher, or install `cias/kingdom.cia` with FBI. Sound needs your console's DSP firmware at `sdmc:/3ds/dspfirm.cdc` (run DSP1 once). For the desktop target, play with `cargo run --release -p desktop`.
 
-### Manual install
+#### Manual install
 
 The steps below are what `build.sh` automates.
 
-#### Desktop setup
+##### Desktop setup
 
 Run the commands below from the repository root. The asset pipeline was developed against the Steam **Linux Mono build** of Kingdom: New Lands. Other game builds and Windows/macOS hosts have not been fully validated; WSL with a Linux game installation is the recommended starting point on Windows.
 
@@ -152,7 +164,7 @@ Extraction does not require decompiling the game scripts yourself. The optional 
 
 The desktop backend reads `assets/` by default; set `KINGDOM_ASSETS` to override it. Saves use `KINGDOM_SAVES`, then `$XDG_DATA_HOME/kingdom-3ds`, then `~/.local/share/kingdom-3ds` (or `saves/` if no home directory is available). Saves are tied to the converted `world.bin`; converting a different game build can make existing saves incompatible.
 
-#### Building for 3DS
+##### Building for 3DS
 
 Install [devkitPro](https://devkitpro.org/wiki/Getting_Started) with the `3ds-dev` group, including `tex3ds`, then install the Rust build tools:
 
@@ -182,7 +194,7 @@ tools/setup.sh --game "/path/to/Kingdom New Lands" --cia
 
 This also creates `kingdom.cia` beside the `.3dsx`. Install it with a title manager such as FBI and copy the same audio directory to the SD card. Packaging uses `makerom` and `bannertool` from `PATH`, or builds them under `tools/cia/`; this needs Git, make, and a C/C++ compiler. The banner, icon, and jingle are generated from your own game files.
 
-#### Manual conversion and builds
+##### Manual conversion and builds
 
 If you already have an AssetRipper 2.0.0 Unity project export at `reference/ripped/ExportedProject`:
 
@@ -246,7 +258,7 @@ python3 tools/check_public_files.py
 
 The regression runner plays scripted scenarios (coins, paying, movement, building, day/night) on synthetic islands. It checks they're deterministic, unchanged by frame batching, consistent with blessed snapshots in `crates/regress/golden/`, and within tolerance of original-game reference values in `crates/regress/reference/`. Run it before and after an optimization: gameplay outcomes must not change. With your own converted assets you can also soak-test real islands (`regress soak --assets assets`), and record a desktop session with `--record bug.replay.toml` and replay it (`regress replay bug.replay.toml --assets assets`). Replays contain inputs only, but they're tied to your `world.bin`.
 
-Some reference values are measured from the original PC game with a local harness (`tools/orig-harness/`; numbers only, nothing from the game is committed). The port matches the measured monarch walk and gallop speeds and citizen walk and run speeds to four decimal places. These numbers come from the headless runner on desktop. Old 3DS numbers will be reported soon.
+Some reference values are measured from the original PC game with a local harness (`tools/orig-harness/`; numbers only, nothing from the game is committed). The port matches the measured monarch walk and gallop speeds and citizen walk and run speeds to four decimal places. These numbers come from the headless runner on desktop; the same check on Old 3DS hardware will be reported soon.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the parity and regression tests before and after a change.
 
