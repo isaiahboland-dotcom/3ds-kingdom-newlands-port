@@ -279,7 +279,7 @@ impl Session {
     /// orig: `PersistentManager.Save("AUTO")`. Returns false if it failed.
     pub fn save(&mut self) -> bool {
         let out = self.write_save();
-        self.save_notice = out.map(SaveNotice::result);
+        self.save_notice = out.map(SaveNotice::after);
         out.is_none_or(|o| o == Outcome::Saved)
     }
 
@@ -297,7 +297,7 @@ impl Session {
         let ok = match self.may_write(i) {
             Ok(true) => {
                 let ok = self.write_slot(i);
-                self.save_notice = Some(SaveNotice::result(if ok {
+                self.save_notice = Some(SaveNotice::after(if ok {
                     Outcome::Saved
                 } else {
                     Outcome::Failed
@@ -391,7 +391,7 @@ impl Session {
             Prompt::Overwrite(i, _) => {
                 if !(self.game.game_over || self.game.won) {
                     let ok = self.write_slot(i);
-                    self.save_notice = Some(SaveNotice::result(if ok {
+                    self.save_notice = Some(SaveNotice::after(if ok {
                         Outcome::Saved
                     } else {
                         Outcome::Failed
@@ -613,6 +613,10 @@ mod tests {
         backups: BTreeMap<String, Vec<u8>>,
         unreadable: BTreeSet<String>,
         lie: bool,
+        /// Writes still on their way to the card (a write-behind backend).
+        catching_up: bool,
+        /// A write that went on its way didn't land.
+        flush_failed: bool,
     }
 
     impl Storage for Memory {
@@ -648,6 +652,11 @@ mod tests {
             let mut f = self.0.borrow_mut();
             f.bytes.remove(slot);
             f.backups.remove(slot);
+        }
+
+        fn flushed(&mut self) -> Option<bool> {
+            let f = self.0.borrow();
+            (!f.catching_up).then_some(!f.flush_failed)
         }
     }
 
@@ -1122,5 +1131,39 @@ mod tests {
         s.set_paused(false);
         assert_eq!(s.prompt, None);
         assert_eq!(m.get(save::GAME_SLOT), Some(run_with(27, 7)));
+    }
+
+    #[test]
+    fn game_saved_waits_until_the_card_has_the_save() {
+        let m = Memory::default();
+        let (mut s, _) = start(&m);
+        m.0.borrow_mut().catching_up = true;
+        s.save_notice = Some(SaveNotice::Saving(0.0, None));
+        // Well past the spinner's least time: still saving.
+        for _ in 0..90 {
+            s.step_ticks(RawInput::default(), 1);
+        }
+        assert!(matches!(
+            s.save_notice,
+            Some(SaveNotice::Saving(_, Some(Outcome::Saved)))
+        ));
+        m.0.borrow_mut().catching_up = false;
+        s.step_ticks(RawInput::default(), 1);
+        assert_eq!(s.save_notice, Some(SaveNotice::Saved(SAVE_NOTICE_TIME)));
+    }
+
+    #[test]
+    fn a_write_that_never_lands_says_save_failed() {
+        let m = Memory::default();
+        let (mut s, _) = start(&m);
+        m.0.borrow_mut().flush_failed = true;
+        // A save the player asks for waits on the card too.
+        assert!(s.save());
+        assert!(matches!(
+            s.save_notice,
+            Some(SaveNotice::Saving(_, Some(Outcome::Saved)))
+        ));
+        s.step_ticks(RawInput::default(), 1);
+        assert_eq!(s.save_notice, Some(SaveNotice::Failed(SAVE_NOTICE_TIME)));
     }
 }

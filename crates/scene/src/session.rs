@@ -152,6 +152,15 @@ pub use crate::saves::{
 };
 
 impl SaveNotice {
+    /// The notice right after a save the player asked for: a write that
+    /// went well still shows "Saving" until the card has it.
+    pub(crate) fn after(out: Outcome) -> SaveNotice {
+        match out {
+            Outcome::Saved => SaveNotice::Saving(SAVING_MIN_TIME, Some(Outcome::Saved)),
+            _ => SaveNotice::result(out),
+        }
+    }
+
     pub(crate) fn result(out: Outcome) -> SaveNotice {
         match out {
             Outcome::Saved => SaveNotice::Saved(SAVE_NOTICE_TIME),
@@ -233,6 +242,15 @@ impl Session {
                 .map(|out| SaveNotice::Saving(t + dt, Some(out))),
             Some(SaveNotice::Saving(t, Some(ok))) if t + dt < SAVING_MIN_TIME => {
                 Some(SaveNotice::Saving(t + dt, Some(ok)))
+            }
+            // "Game saved" only once the card has it (a backend that writes
+            // on another thread may still be at it).
+            Some(SaveNotice::Saving(t, Some(Outcome::Saved))) => {
+                match self.storage.as_mut().map_or(Some(true), |st| st.flushed()) {
+                    None => Some(SaveNotice::Saving(t + dt, Some(Outcome::Saved))),
+                    Some(true) => Some(SaveNotice::result(Outcome::Saved)),
+                    Some(false) => Some(SaveNotice::result(Outcome::Failed)),
+                }
             }
             Some(SaveNotice::Saving(_, Some(ok))) => Some(SaveNotice::result(ok)),
             Some(SaveNotice::Saved(t)) if t > dt => Some(SaveNotice::Saved(t - dt)),

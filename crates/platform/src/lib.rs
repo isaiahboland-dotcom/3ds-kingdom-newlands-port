@@ -28,4 +28,14 @@ pub trait Storage {
     /// Writes the whole slot; returns whether it worked.
     fn write(&mut self, slot: &str, data: &[u8]) -> bool;
     fn delete(&mut self, slot: &str);
+    /// For a backend that writes on another thread: `None` while writes are
+    /// still going to the card, then whether every write so far landed. A
+    /// backend that writes before `write` returns is always caught up.
+    fn flushed(&mut self) -> Option<bool> {
+        Some(true)
+    }
+    /// Waits until the card has every write; returns whether all landed.
+    fn flush(&mut self) -> bool {
+        true
+    }
 }

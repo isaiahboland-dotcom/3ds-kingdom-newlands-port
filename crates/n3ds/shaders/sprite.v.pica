@@ -2,12 +2,19 @@
 ; projection, texture coordinate passed through, byte colour scaled to 0..1.
 ; The position's w is the item's stereo depth: each eye shifts it by
 ; depth * eye.x pixels (eye.x is 0 without 3D).
+;
+; Vertices arrive as shorts (see Vertex in gpu.rs): x and y in 1/16 pixels,
+; z the item's place in the draw order (each one 1.5e-5 nearer than the
+; one before, from -0.999), w and the texture coordinate in 1/16384.
 
 .fvec projection[4]
 .fvec eye
 
 .constf ones(1.0, 1.0, 1.0, 1.0)
 .constf inv255(0.003921569, 0.003921569, 0.003921569, 0.003921569)
+.constf posscale(0.0625, 0.0625, 0.000015, 0.00006103515625)
+.constf posbase(0.0, 0.0, -0.999, 0.0)
+.constf uvscale(0.00006103515625, 0.00006103515625, 0.0, 0.0)
 
 .out outpos position
 .out outtc0 texcoord0
@@ -18,7 +25,8 @@
 .alias inclr v2
 
 .proc main
-	mov r0, inpos
+	mul r0, posscale, inpos
+	add r0, posbase, r0
 	mul r1, eye.xxxx, r0.wwww
 	add r0.x, r0.xxxx, r1.xxxx
 	mov r0.w, ones
@@ -28,7 +36,7 @@
 	dp4 outpos.z, projection[2], r0
 	dp4 outpos.w, projection[3], r0
 
-	mov outtc0, intex
+	mul outtc0, uvscale, intex
 	mul outclr, inv255, inclr
 	end
 .end

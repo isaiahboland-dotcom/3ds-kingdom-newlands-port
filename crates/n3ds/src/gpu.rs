@@ -35,10 +35,18 @@ use scene::sheet::{PageFormat, Sheet};
 
 static SHADER: &[u8] = citro3d_macros::include_shader!("../shaders/sprite.v.pica");
 
-/// Quads per frame (both screens). 16k quads = 1.5 MB of vertices.
+/// Quads per frame (both screens). 16k quads = 1 MB of vertices.
 const MAX_QUADS: usize = 16384;
-/// Depth step between items in painter's order (24-bit depth buffer).
-const Z_STEP: f32 = 1.5e-5;
+/// Vertices are 16 bytes of fixed point (written to linear memory every
+/// frame, which is slow on the Old 3DS, so smaller is faster). The shader
+/// scales them back: these must match the constants in `sprite.v.pica`.
+/// Positions are in 1/16 pixels, so they reach +-2048 pixels.
+const POS_UNIT: f32 = 16.0;
+/// Texture coordinates and stereo depth (both within +-2).
+const FRAC_UNIT: f32 = 16384.0;
+/// Quads further than this off the 400 x 240 screen are skipped (the margin
+/// covers the stereo shift).
+const OFF_SCREEN: f32 = 64.0;
 /// The top screen's colour buffer: 240 x 400 (mounted sideways), RGBA8,
 /// in rows of 8x8 tiles. The reflection texture is 256 x 512.
 const TOP_TILE_ROW: u32 = 30 * 8 * 8 * 4;
@@ -53,10 +61,19 @@ const GX_CMDLIST_FLUSH: u8 = 1 << 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Vertex {
-    /// x, y, draw order and stereo depth.
-    pos: [f32; 4],
-    uv: [f32; 2],
+    /// x and y (1/16 px), draw order (the shader turns it into a depth
+    /// step) and stereo depth (`FRAC_UNIT`).
+    pos: [i16; 4],
+    /// Texture coordinates (`FRAC_UNIT`).
+    uv: [i16; 2],
     color: [u8; 4],
+}
+
+const _: () = assert!(std::mem::size_of::<Vertex>() == 16);
+
+/// `v * unit` as a vertex short, saturating at the ends of the range.
+fn fixed(v: f32, unit: f32) -> i16 {
+    (v * unit).round().clamp(i16::MIN as f32, i16::MAX as f32) as i16
 }
 
 type Quad = [Vertex; 4];
@@ -320,8 +337,8 @@ impl Gpu {
             c3d::C3D_BindProgram(self.program.as_mut());
             let attr = c3d::C3D_GetAttrInfo();
             c3d::AttrInfo_Init(attr);
-            c3d::AttrInfo_AddLoader(attr, 0, ctru::GPU_FLOAT, 4);
-            c3d::AttrInfo_AddLoader(attr, 1, ctru::GPU_FLOAT, 2);
+            c3d::AttrInfo_AddLoader(attr, 0, ctru::GPU_SHORT, 4);
+            c3d::AttrInfo_AddLoader(attr, 1, ctru::GPU_SHORT, 2);
             c3d::AttrInfo_AddLoader(attr, 2, ctru::GPU_UNSIGNED_BYTE, 4);
             let buf = c3d::C3D_GetBufInfo();
             c3d::BufInfo_Init(buf);
@@ -630,11 +647,27 @@ impl Gpu {
         uv: [(f32, f32); 4],
         colors: [Color; 4],
     ) {
-        let z = -0.999 + self.order as f32 * Z_STEP;
+        let order = self.order.min(i16::MAX as u32) as i16;
         self.order += 1;
+        // Wholly off screen: nothing to draw (and it could be out of the
+        // vertices' range).
+        let (lo, hi) = (-OFF_SCREEN, 400.0 + OFF_SCREEN);
+        if corners.iter().all(|c| c.0 < lo)
+            || corners.iter().all(|c| c.0 > hi)
+            || corners.iter().all(|c| c.1 < lo)
+            || corners.iter().all(|c| c.1 > 240.0 + OFF_SCREEN)
+        {
+            return;
+        }
+        let depth = fixed(self.depth, FRAC_UNIT);
         let q: Quad = [0, 1, 2, 3].map(|i| Vertex {
-            pos: [corners[i].0, corners[i].1, z, self.depth],
-            uv: [uv[i].0, uv[i].1],
+            pos: [
+                fixed(corners[i].0, POS_UNIT),
+                fixed(corners[i].1, POS_UNIT),
+                order,
+                depth,
+            ],
+            uv: [fixed(uv[i].0, FRAC_UNIT), fixed(uv[i].1, FRAC_UNIT)],
             color: color(colors[i]),
         });
         let opaque = !self.painter
