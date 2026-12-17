@@ -201,6 +201,11 @@ busiest frame: 1173 → 607 quads on island 0, 1127 → 607 on island 2.
   they arrive (runs of equal state recorded as ranges); only the opaque
   pass, which regroups by page, is still collected and copied at flush.
 - `prof`: marks are skipped unless the debug overlay is up.
+- Vertices are 16 bytes of fixed point instead of 28 of floats (x, y in
+  1/16 px, the draw order as a whole number, stereo depth and texture
+  coordinates in 1/16384), scaled back in `sprite.v.pica`. The vertex buffer
+  is written in linear memory every frame, which is slow on the Old 3DS.
+  Quads wholly off screen are skipped. Not yet measured on hardware.
 - `codegen-units = 1` in the 3DS release profile. `opt-level` 2 or `"s"`
   against 3 is still worth measuring on hardware (16 KB I-cache).
 
@@ -278,9 +283,11 @@ integers are sorted unstably: sort 2.2 µs, list 5.0 µs per frame.
 - Autosave writes the SD card synchronously. On an Old 3DS XL with a 57 KB
   save (2026-11-13), the write takes 119 ms (tmp file, fsync, FAT renames)
   out of 125 ms per autosave, and that one frame pulls the 30-frame FPS
-  average down to about 24 at dawn. Possible fixes: write on a background
-  thread, or spread the steps over several frames. Any fix must keep a
-  readable copy at every step (`crates/n3ds/src/savefile.rs`).
+  average down to about 24 at dawn. The write now runs on a thread on the
+  second CPU core (`scene::write_behind`, `crates/n3ds/src/syscore.rs`),
+  with the same tmp file and renames, so a readable copy is kept at every
+  step. "Game saved" shows once the card has the save. Not yet measured on
+  hardware: check that the dawn frame no longer stalls.
 - Night runs slower than day. On the same console FPS was about 28 at
   night (high 44.6) and rose steadily toward morning. The night lighting
   (torch and campfire point lights, ground light columns) is the likely

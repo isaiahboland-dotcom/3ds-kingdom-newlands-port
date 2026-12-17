@@ -20,6 +20,7 @@ mod benchmark;
 mod gpu;
 mod savefile;
 mod storage;
+mod syscore;
 
 use std::rc::Rc;
 
@@ -100,7 +101,8 @@ fn main() {
     let gfx = Gfx::new().expect("gfx");
     ctru::set_panic_hook(false);
     let mut hid = Hid::new().expect("hid");
-    let apt = Apt::new().expect("apt");
+    #[cfg_attr(feature = "benchmark", allow(unused_mut))]
+    let mut apt = Apt::new().expect("apt");
     let _romfs = match ctru::services::romfs::RomFS::new() {
         Ok(r) => r,
         Err(_) => {
@@ -133,7 +135,13 @@ fn main() {
         let unlocks = Session::saved_unlocks(&files);
         let slot = Session::last_slot(&files);
         let mut s = Session::new(world, 0, seed(), unlocks.progress.clone());
-        s.storage = Some(Box::new(files));
+        // Saves are written on the second core, so an autosave's SD work
+        // (over 100 ms on an Old 3DS) no longer holds up a frame.
+        let core1 = syscore::enable(&mut apt);
+        s.storage = Some(Box::new(scene::write_behind::WriteBehind::new(
+            Box::new(files),
+            |job| syscore::spawn(job, core1),
+        )));
         s.slot = slot;
         s.debug_lines = false;
         s.cap30 = s
@@ -398,6 +406,10 @@ fn main() {
     bench.finish();
     // orig: Menu.OnButtonQuit saves first; leaving through HOME does the same.
     s.save();
+    // The save writer may still be at it: wait until the card has everything.
+    if let Some(st) = &mut s.storage {
+        st.flush();
+    }
 }
 
 /// A fresh island seed from the clock.
