@@ -1,11 +1,3 @@
-<p align="center">
-  <img src="banner/banner.webp"
-       alt="Kingdom: New Lands pixel art landscape"
-       width="100%">
-</p>
-
-*Actual gameplay captured from the Rust reimplementation of Kingdom: New Lands. Not footage from the original PC release.*
-
 # Kingdom: New Lands for Nintendo 3DS
 
 <p align="center">
@@ -25,6 +17,10 @@ An unofficial Rust reimplementation of **Kingdom: New Lands**, with a desktop ba
 Game files, decompiled C# references, extracted art, music, fonts, and level data are excluded from Git. The MIT license in [LICENSE](LICENSE) applies to this project's code; it does not grant rights to the original game or extracted material. Builds containing converted assets are for your own use and should not be uploaded to this repository or its releases.
 
 This project is not affiliated with or endorsed by Raw Fury or Noio. Kingdom and its assets belong to their respective owners.
+
+## Clean-room setup
+
+The repository ships no game artwork, music, fonts, level data or screenshots of the original, and nothing in it needs any to build. The `.3dsx` uses the standard Homebrew icon, so a custom banner or logo is not required. The `.cia` package needs `makerom` and `bannertool`. When they are available, the build makes the HOME Menu icon, banner and jingle locally from your own retail game files, using `ciaart`. `tools/cia/build.sh` builds `makerom` and `bannertool` from pinned source if they are missing, and the installer package includes them. The generated files stay in your build output and are not committed.
 
 ## Status
 
@@ -53,31 +49,13 @@ To see these numbers yourself, tap **SELECT** during gameplay to open the debug 
 
 The pause menu has a **30 FPS** button (recommended on Old 3DS). 30 FPS is playable, but the frame rate can swing between the 50s and about 30 as the island gets busy, and those swings can feel worse than a steady 30. When the button glows gold the game is capped at 30 FPS, which keeps frame times even; when it's white the game runs uncapped. The setting is remembered between sessions. We are still working on performance, so the cap is a choice for players while we optimize for the hardware.
 
-## Screenshots
-
-> **Note:** In each comparison, the **left** image is this Rust engine running on PC and the **right** image is the original PC version of the game. We're still working to get as close to the base game as we can without sacrificing playability on the 3DS, so expect some visual differences.
-
-**Clear**
-
-![Clear season: Rust port (left) vs original PC game (right)](docs/images/compare-clear.png)
-
-**Dusty**
-
-![Dusty season: Rust port (left) vs original PC game (right)](docs/images/compare-dusty.png)
-
-**Fresh**
-
-![Fresh season: Rust port (left) vs original PC game (right)](docs/images/compare-fresh.png)
-
-**Bottom screen (3DS)**
-
-![3DS bottom screen showing the purse, time of day, stamina and camp compass](docs/images/bottomscreen.png)
+## The 3DS bottom screen
 
 The bottom screen shows your coin purse and the current day. The top (yellow) bar is the time of day, the green bar is your stamina, and the compass below them points toward your camp.
 
-### How we check our work
+## How we check our work
 
-The comparison shots above come from the regression runner's time-of-day check (`regress tod`), which renders the port and the original at the same moments of the day so lighting differences are easy to spot.
+The regression runner's time-of-day check (`regress tod`) renders the port and the original at the same moments of the day, so lighting differences are easy to spot. It can save side-by-side shots for your own comparison; none are published in this repository.
 
 We check movement the same way. A small measurement harness (`tools/orig-harness/`) recorded the monarch's walk and gallop speeds and the citizens' walk and run speeds in the original PC game, using three seeds each. Only the numbers are saved, in `crates/regress/reference/`. The regression runner then plays the same movement in the port and fails if any speed drifts outside tolerance. These four references come from one local harness and have not been independently verified. The regression runner checks the port against them within tolerances of 0.01–0.03 units/s. Because the runner is run before and after every optimization, a performance change can't quietly alter how the game plays.
 

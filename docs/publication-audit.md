@@ -1,9 +1,11 @@
 # Publication audit
 
 > **Historical snapshot.** This is the review of 2026-11-02, before the 1.5.0
-> release, and it is partly superseded. Its conclusion about the banner and the
-> README screenshots is still under review, and later files have added
-> findings it does not cover. Read it as history, not as the current status.
+> release, and it is partly superseded. Its pass for the banner and the README
+> screenshots was overtaken: those files were removed from the repository in
+> the Unreleased changes, because they could not be shown to be clean-room.
+> Later files have added findings it does not cover. Read it as history, not as
+> the current status.
 
 Reviewed on 2026-11-02.
 

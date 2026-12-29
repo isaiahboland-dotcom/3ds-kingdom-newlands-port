@@ -20,6 +20,10 @@
 - The 3DS crate pins its nightly (`crates/n3ds/rust-toolchain.toml`,
   nightly-2026-12-18), cargo-3ds 0.1.5 and the devkitARM image tag. The
   release workflow has write access only in the job that attaches packages.
+- Removed the banner and the README screenshots. They could not be shown to be
+  clean-room, and no build or packaging step read them. The README opens with
+  its title and badges, and a Clean-room setup section explains where the
+  `.cia` artwork comes from. The files stay in git history.
 
 ### Fixed
 
