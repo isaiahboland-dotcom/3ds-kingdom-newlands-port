@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Autosave writes the SD card on a second-core thread (`scene::write_behind`),
+  so a save no longer holds up a frame on the Old 3DS. The newest save stays
+  in memory until it is written; "Game saved" shows once the card has it, a
+  failed write shows "Save failed" and is retried, and quitting waits for the
+  writer. Not yet measured on hardware.
+- Quads wholly off the screen are skipped before they reach the vertex
+  buffer.
+
+### Fixed
+
+- Restore the debug-mode gate on the 3DS rendering overrides: X (painter
+  order) and Y (reflection mode) work only while the debug overlay (SELECT)
+  is open, and reset to defaults when it closes. A merge dropped the gate
+  before 1.5.0 was tagged, so 1.5.0 shipped without it even though its notes
+  described it.
+
+### Docs
+
+- README: badge row, newcomer line and small clarity fixes (#28).
+
 ## 1.5.0 — 2026-12-14
 
 ### Added
