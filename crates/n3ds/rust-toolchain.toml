@@ -1,0 +1,7 @@
+# The 3DS build needs nightly (build-std). This pins the nightly that CI and
+# the release build with. Rolling `nightly` segfaulted in LLVM codegen on
+# 2026-11-03 (lto = true, codegen-units = 1); nightly-2026-12-18 builds
+# cleanly. Bump it on purpose, and rebuild the benchmark before changing it.
+[toolchain]
+channel = "nightly-2026-12-18"
+components = ["rust-src", "rustfmt"]

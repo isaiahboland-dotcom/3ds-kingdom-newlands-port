@@ -1,5 +1,10 @@
 # Fix review implementation status
 
+> **Historical.** Written on 2026-11-03 against a review document in the
+> ignored `screenshots/` folder, which is not part of the repository. Its
+> "remaining work" list is from that date: Old 3DS timings now exist in
+> `docs/perf.md`, although the autosave writer is not yet measured on hardware.
+
 Reviewed `screenshots/3ds-kingdom-newlands-port-fixes.md` on 2026-11-03.
 The folder contained the review document, with no screenshot images.
 

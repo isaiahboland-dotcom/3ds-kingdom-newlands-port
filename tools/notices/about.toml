@@ -1,0 +1,31 @@
+# cargo-about settings for the Rust crate notices in the installer packages.
+# Used by .github/workflows/release.yml (package job) on the three manifests
+# that go into a package: the root workspace (extract, pack3ds, pack3dsx,
+# ciaart), tools/installer, and crates/n3ds (the 3DS base program).
+#
+# A licence must be listed here before a build with a new dependency will
+# pass; a crate under a licence not listed fails the release rather than
+# shipping without its notice.
+accepted = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "Unicode-3.0",
+    "Zlib",
+    "bzip2-1.0.6",
+]
+
+# Only crates built for these targets are listed: the 3DS base is built for
+# armv6k, and the packages' host tools for Linux and Windows.
+targets = [
+    "armv6k-nintendo-3ds",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+]

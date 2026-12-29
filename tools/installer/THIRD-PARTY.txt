@@ -1,9 +1,38 @@
-Programs this package uses besides the project's own:
+Third-party software in this package
+====================================
+
+The project's own code is MIT (see LICENSE). Everything below is someone
+else's. Licence texts are in licenses/. The Rust crate lists are generated
+from each program's Cargo.lock by cargo-about and list every crate with its
+licence text.
+
+Shipped in this package
+-----------------------
+
+- makerom (Project_CTR, https://github.com/3DSGuy/Project_CTR), in bin/.
+  MIT. Built from revision e8f5f529c54ff9b22a2491a480ffa69206bf7b19 (see
+  tools/cia/build.sh). Text: licenses/makerom-MIT.txt.
+
+- bannertool (https://github.com/diasurgical/bannertool), in bin/.
+  MIT. Built from revision 16d8c5a0ce02a5e06e64ab42275132fca57c04a2 (see
+  tools/cia/build.sh). Text: licenses/bannertool-MIT.txt.
+
+- libctru (https://github.com/devkitPro/libctru). zlib licence. Linked into
+  the 3DS program in data/ (kingdom-base.3dsx and kingdom.elf). Text:
+  licenses/libctru-zlib.txt.
+
+- citro3d (https://github.com/devkitPro/citro3d). zlib licence. Linked into
+  the 3DS program in data/. Text: licenses/citro3d-zlib.txt.
+
+- Rust crates. The licence list for each program is in licenses/:
+    rust-host-tools.txt  extract, pack3ds, pack3dsx and ciaart (in bin/)
+    rust-installer.txt   kingdom-installer (this folder)
+    rust-3ds-base.txt    the 3DS program in data/, including ctru-rs and
+                         citro3d-rs
+
+Used at run time, not included
+------------------------------
 
 - AssetRipper 2.0.0 (GPL-3.0), downloaded on first use from
   https://github.com/AssetRipper/AssetRipper/releases and checked against a
   pinned SHA-256. It is not included in this package.
-- makerom (Project_CTR, https://github.com/3DSGuy/Project_CTR) and
-  bannertool (https://github.com/diasurgical/bannertool), built from the pinned
-  source revisions named in tools/cia/build.sh, when a .cia is offered.
-  Their licences are in those repositories.

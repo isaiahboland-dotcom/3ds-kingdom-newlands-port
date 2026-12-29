@@ -419,7 +419,7 @@ Once the castle stands, the merchant house sends a merchant with a mule carrying
   - The `player_king_*` base clips use hashed paths (`Rider`, `Crown`, `Torch`; CRC32) that don't exist under the steed prefabs, so they have no effect.
 - **Recolor.** Sprite alpha is a recolour key; see `docs/deviations.md`. Rider: A = coat-of-arms primary, B = skin. Steed: A = `maneColor`, B = `coatColor`. The rider is the steed's `King` or `Queen` child (`Look::queen`): its own clip track, default sprite and crown (`crowns_1` / `crowns_2`).
 
-## Remaining systems (mapped by class name; details pending)
+## Remaining systems (mapped by class name; details not yet written up)
 
 | Area | Original classes | Rust module |
 |---|---|---|

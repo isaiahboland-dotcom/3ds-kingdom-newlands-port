@@ -106,7 +106,12 @@ fn main() {
     let _romfs = match ctru::services::romfs::RomFS::new() {
         Ok(r) => r,
         Err(_) => {
-            fail(&gfx, &mut hid, &apt, "no romfs (build with pack3ds first)");
+            fail(
+                &gfx,
+                &mut hid,
+                &apt,
+                "This copy has no game data. Run kingdom-installer (see the README) and start the kingdom.3dsx it creates.",
+            );
             return;
         }
     };

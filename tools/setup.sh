@@ -270,8 +270,9 @@ if [ "$DO_3DS" = 1 ]; then
     export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
     export DEVKITARM=${DEVKITARM:-$DEVKITPRO/devkitARM}
     [ -x "$DEVKITPRO/tools/bin/tex3ds" ] || die "devkitPro not found at $DEVKITPRO (install it with the 3ds-dev group: https://devkitpro.org/wiki/Getting_Started)"
-    command -v cargo-3ds >/dev/null || die "cargo-3ds not found (cargo install cargo-3ds)"
-    rustup toolchain list | grep -q nightly || die "the 3DS build needs nightly Rust (rustup toolchain install nightly --component rust-src)"
+    command -v cargo-3ds >/dev/null || die "cargo-3ds not found (cargo install --locked cargo-3ds --version 0.1.5)"
+    # rustup fetches the pinned nightly from crates/n3ds/rust-toolchain.toml on the first build.
+    command -v rustup >/dev/null || die "the 3DS build needs rustup (https://rustup.rs)"
     export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
     say "Packing the 3DS romfs"
     (cd "$ROOT" && cargo run --release -p extract --bin pack3ds -- "$ASSETS" crates/n3ds/romfs)
@@ -280,7 +281,7 @@ if [ "$DO_3DS" = 1 ]; then
         "$ROOT/tools/cia/build.sh"
     else
         say "Building kingdom.3dsx"
-        (cd "$ROOT/crates/n3ds" && cargo +nightly 3ds build --release)
+        (cd "$ROOT/crates/n3ds" && cargo 3ds build --release)
     fi
     out="$ROOT/crates/n3ds/target/armv6k-nintendo-3ds/release"
     say "Done. On the SD card:"

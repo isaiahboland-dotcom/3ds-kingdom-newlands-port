@@ -5,10 +5,17 @@ This is an accidental-inclusion check, not a determination of code ownership.
 Run from any directory; only Git-visible files are checked.
 """
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Absolute paths into a person's home, mount point or user folder. Generic
+# placeholders such as /run/media/$USER/3DS and <name> are allowed.
+LOCAL_PATH = re.compile(
+    r'/(?:home|run/media|media|Users)/(?!\$|<|you\b|user\b|name\b)[A-Za-z0-9._-]+'
+    r'|[A-Za-z]:\\Users\\(?!<|you\b|user\b|name\b)[A-Za-z0-9._-]+'
+)
 PRIVATE = (
     'assets/', 'reference/', 'gamefiles/', 'mods/', 'modkit/',
     'target/', 'crates/n3ds/romfs/', 'crates/n3ds/sdcard/',
@@ -56,6 +63,12 @@ def problem(name, data):
         markers += [b'using ' + b'UnityEngine;', b'using ' + b'UnityEngine\r']
     if any(marker in data for marker in markers):
         return 'possible decompiled Unity source'
+    text = data.decode('utf-8', errors='replace')
+    match = LOCAL_PATH.search(text)
+    if match:
+        line = text.count('\n', 0, match.start()) + 1
+        return (f'line {line} has an absolute path to a local user folder '
+                '(use a placeholder such as <SD card> or a relative path)')
     return None
 
 

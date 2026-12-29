@@ -111,7 +111,7 @@ impl eframe::App for App {
         }
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Kingdom: New Lands for 3DS");
-            ui.label("You need your own copy of Kingdom: New Lands on this computer (Steam or GOG, Windows or Linux).");
+            ui.label("You need your own copy of Kingdom: New Lands on this computer, Windows or Linux. Steam builds are tested; GOG folders are detected but untested.");
             ui.add_space(8.0);
             let idle = !self.running;
             folder_row(

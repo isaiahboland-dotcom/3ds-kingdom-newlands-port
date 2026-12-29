@@ -1,11 +1,14 @@
 # Builds the installer packages (Windows .zip, Linux .tar.gz) and, for a v* tag,
 # attaches them to a GitHub release. Nothing here touches the game: the
-# packages hold only this project's code; the player's own game files are
-# converted on their machine by the installer.
+# packages hold this project's code and the third-party programs listed in
+# THIRD-PARTY.txt; the player's own game files are converted on their machine
+# by the installer.
 name: Release packages
 
+# Read-only by default. Only the package job, which attaches files to the
+# release, may write.
 permissions:
-  contents: write
+  contents: read
 
 on:
   push:
@@ -16,27 +19,53 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # A v* tag must name the version the packages are built from.
+  version:
+    name: Version matches the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare Cargo.toml versions with the tag
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) want="${GITHUB_REF_NAME#v}" ;;
+            *) echo "Not a tag; nothing to compare."; exit 0 ;;
+          esac
+          status=0
+          for manifest in Cargo.toml tools/installer/Cargo.toml crates/n3ds/Cargo.toml; do
+            have=$(sed -n 's/^version = "\(.*\)"/\1/p' "$manifest" | head -n 1)
+            if [ "$have" != "$want" ]; then
+              echo "::error file=$manifest::version is '$have' but the tag is v$want"
+              status=1
+            fi
+          done
+          exit $status
+
   # The game code with no assets: the base .3dsx (its header already has the
   # RomFS slot the installer fills) and the .elf the .cia is made from.
   base:
     name: Game code (3DS)
+    needs: version
     runs-on: ubuntu-latest
-    container: devkitpro/devkitarm:latest
+    # Pinned image and tools; bump them together with the nightly in
+    # crates/n3ds/rust-toolchain.toml.
+    container: devkitpro/devkitarm:20260610
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update && apt-get install -y --no-install-recommends clang libclang-dev
       - run: |
           echo "$DEVKITARM/bin" >> "$GITHUB_PATH"
           echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
-      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: nightly-2026-12-18
           components: rust-src
-      - run: cargo install --locked cargo-3ds
+      - run: cargo install --locked cargo-3ds --version 0.1.5
       - name: cargo 3ds build (empty romfs)
         working-directory: crates/n3ds
         run: |
           mkdir -p romfs
-          cargo +nightly 3ds build --release
+          cargo 3ds build --release --locked
       - name: Stage
         run: |
           out=crates/n3ds/target/armv6k-nintendo-3ds/release
@@ -52,6 +81,7 @@ jobs:
   # The installer and its helper programs, per OS.
   host:
     name: Installer (${{ matrix.name }})
+    needs: version
     strategy:
       matrix:
         include:
@@ -85,11 +115,11 @@ jobs:
           path: stage
 
   # makerom and bannertool for the .cia, built from the revisions pinned in
-  # tools/cia/build.sh. Windows is best effort: if it fails, the Windows
-  # package is built without them and its installer greys out the .cia box.
+  # tools/cia/build.sh. Both platforms are required: a failure here fails the
+  # release rather than leaving the .cia tools out of a package without notice.
   cia-tools:
     name: .cia tools (${{ matrix.name }})
-    continue-on-error: ${{ matrix.name == 'windows' }}
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -135,27 +165,40 @@ jobs:
 
   package:
     name: Packages
-    needs: [base, host, cia-tools]
-    # The .cia tools may be missing for Windows; the packages still build.
-    if: ${{ !cancelled() && needs.base.result == 'success' && needs.host.result == 'success' }}
+    # Every job above must succeed; if one fails, no package is built.
+    needs: [version, base, host, cia-tools]
     runs-on: ubuntu-latest
+    # The only job that may write to the release.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: art
+      - name: Rust crate notices (cargo-about)
+        run: |
+          cargo install --locked cargo-about --version 0.9.3 --features cli
+          mkdir -p notices
+          for pair in Cargo.toml:rust-host-tools tools/installer/Cargo.toml:rust-installer crates/n3ds/Cargo.toml:rust-3ds-base; do
+            manifest=${pair%%:*}
+            name=${pair#*:}
+            cargo about -L warn generate -c tools/notices/about.toml --manifest-path "$manifest" tools/notices/about.hbs -o "notices/$name.txt"
+          done
       - name: Assemble
         run: |
           ver="${GITHUB_REF_NAME}"; case "$ver" in v*) ;; *) ver="dev" ;; esac
           mkdir -p out
           for os in linux windows; do
             d="Kingdom3DS-Installer-$ver-$os"
-            mkdir -p "$d/bin" "$d/data"
+            mkdir -p "$d/bin" "$d/data" "$d/licenses"
             cp -r art/host-$os/. "$d/"
-            [ -d art/cia-$os/bin ] && cp -r art/cia-$os/bin/. "$d/bin/" || echo "no .cia tools for $os"
+            [ -d art/cia-$os/bin ] || { echo "::error::no .cia tools for $os"; exit 1; }
+            cp -r art/cia-$os/bin/. "$d/bin/"
             cp art/base/* "$d/data/"
             cp tools/installer/PACKAGE-README.txt "$d/README.txt"
             cp tools/installer/THIRD-PARTY.txt LICENSE "$d/"
+            cp tools/notices/licenses/* notices/*.txt "$d/licenses/"
             if [ "$os" = linux ]; then
               chmod +x "$d/kingdom-installer" "$d"/bin/*
               tar czf "out/$d.tar.gz" "$d"

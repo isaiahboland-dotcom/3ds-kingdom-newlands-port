@@ -11,6 +11,15 @@
   writer. Not yet measured on hardware.
 - Quads wholly off the screen are skipped before they reach the vertex
   buffer.
+- Packages include the licence texts for libctru, citro3d, makerom and
+  bannertool, and a generated list of the Rust crates in each program
+  (`licenses/`). `THIRD-PARTY.txt` describes what is shipped.
+- The release fails if makerom or bannertool cannot be built, instead of
+  leaving the `.cia` tools out of a package. It also fails if a `v*` tag does
+  not match the version in the Cargo.toml files.
+- The 3DS crate pins its nightly (`crates/n3ds/rust-toolchain.toml`,
+  nightly-2026-12-18), cargo-3ds 0.1.5 and the devkitARM image tag. The
+  release workflow has write access only in the job that attaches packages.
 
 ### Fixed
 
@@ -19,10 +28,24 @@
   is open, and reset to defaults when it closes. A merge dropped the gate
   before 1.5.0 was tagged, so 1.5.0 shipped without it even though its notes
   described it.
+- A copy of the 3DS program without game data now says to run the installer,
+  instead of pointing at `pack3ds`, which is a developer step.
+- The installer window and package readme say Steam builds are tested and GOG
+  folders are untested. The AssetRipper download sizes are corrected.
+- The Homebrew Launcher shows the fan-port description and author from
+  `crates/n3ds/Cargo.toml`.
 
 ### Docs
 
 - README: badge row, newcomer line and small clarity fixes (#28).
+- README: the parity claim is limited to what the references support, the
+  animation is marked as New 3DS only and untested there, the Old 3DS table is
+  dated, and the Windows save path is listed.
+- `docs/hardware-followup-2026-11-03.md` no longer contains a local SD card
+  path. `tools/check_public_files.py` now rejects absolute paths to a user
+  folder.
+- Historical pages (`docs/publication-audit.md`, `docs/fix-review-status.md`)
+  are marked as historical.
 
 ## 1.5.0 — 2026-12-14
 

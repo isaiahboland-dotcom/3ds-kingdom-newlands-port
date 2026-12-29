@@ -67,7 +67,7 @@ if [ ! -f "$ROOT/crates/n3ds/romfs/world.bin" ]; then
 fi
 
 echo "building the game..."
-(cd "$ROOT/crates/n3ds" && cargo +nightly 3ds build --release)
+(cd "$ROOT/crates/n3ds" && cargo 3ds build --release)
 
 echo "making the HOME Menu art..."
 (cd "$ROOT" && cargo run --quiet --release -p extract --bin ciaart -- "$RIPPED" "$ROOT/assets" "$WORK")

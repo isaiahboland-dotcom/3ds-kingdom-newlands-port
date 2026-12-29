@@ -36,9 +36,11 @@ Stereoscopic 3D is supported and experimental.
 
 The Old 3DS is supported, although it can stutter when several farmers are handing you a lot of coins, or when many builders are at work. I am working on further optimizations with the help of AI.
 
+The authored animation (`animation.bin`) is drawn only on New 3DS, and the New 3DS build has not been tested on hardware yet. An Old 3DS keeps the legacy renderer even when `animation.bin` is present.
+
 ### Performance on Old 3DS
 
-Measured on an Old 3DS XL during the first days of a new game:
+Measured on 2026-11-08 on an Old 3DS XL, with the build from that week (before 1.5.0), during the first days of a new game:
 
 | Situation | FPS |
 |---|---|
@@ -49,7 +51,7 @@ Measured on an Old 3DS XL during the first days of a new game:
 
 To see these numbers yourself, tap **SELECT** during gameplay to open the debug overlay. Its first line shows the current FPS (averaged over 30 frames), the lowest and highest readings, and the longest single frame since you opened it. Close and reopen the overlay to reset them. The overlay times each game system while it's open, so the numbers are slightly lower than normal play.
 
-The pause menu has a **30 FPS** button for the Old 3DS. 30 FPS is playable, but the frame rate can swing between the 50s and about 30 as the island gets busy, and those swings can feel worse than a steady 30. When the button glows gold the game is capped at 30 FPS, which keeps frame times even; when it's white the game runs uncapped. The setting is remembered between sessions. We are still working on performance, so the cap is a choice for players while we optimize for the hardware.
+The pause menu has a **30 FPS** button (recommended on Old 3DS). 30 FPS is playable, but the frame rate can swing between the 50s and about 30 as the island gets busy, and those swings can feel worse than a steady 30. When the button glows gold the game is capped at 30 FPS, which keeps frame times even; when it's white the game runs uncapped. The setting is remembered between sessions. We are still working on performance, so the cap is a choice for players while we optimize for the hardware.
 
 ## Screenshots
 
@@ -77,7 +79,7 @@ The bottom screen shows your coin purse and the current day. The top (yellow) ba
 
 The comparison shots above come from the regression runner's time-of-day check (`regress tod`), which renders the port and the original at the same moments of the day so lighting differences are easy to spot.
 
-We check movement the same way. A small measurement harness (`tools/orig-harness/`) recorded the monarch's walk and gallop speeds and the citizens' walk and run speeds in the original PC game, using three seeds each. Only the numbers are saved, in `crates/regress/reference/`. The regression runner then plays the same movement in the port and fails if any speed drifts outside tolerance. Right now the port matches all four measured speeds to four decimal places. Because the runner is run before and after every optimization, a performance change can't quietly alter how the game plays.
+We check movement the same way. A small measurement harness (`tools/orig-harness/`) recorded the monarch's walk and gallop speeds and the citizens' walk and run speeds in the original PC game, using three seeds each. Only the numbers are saved, in `crates/regress/reference/`. The regression runner then plays the same movement in the port and fails if any speed drifts outside tolerance. These four references come from one local harness and have not been independently verified. The regression runner checks the port against them within tolerances of 0.01–0.03 units/s. Because the runner is run before and after every optimization, a performance change can't quietly alter how the game plays.
 
 ## Installation
 
@@ -85,14 +87,14 @@ We check movement the same way. A small measurement harness (`tools/orig-harness
 
 This is the recommended route. You don't need Rust, devkitPro, WSL or a terminal.
 
-1. Download `Kingdom3DS-Installer-<version>-windows.zip` or `Kingdom3DS-Installer-<version>-linux.tar.gz` from the [releases page](https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases) and unpack it. Keep the `bin` and `data` folders next to the installer.
+1. Download `Kingdom3DS-Installer-v<version>-windows.zip` or `Kingdom3DS-Installer-v<version>-linux.tar.gz` from the [releases page](https://github.com/isaiahboland-dotcom/3ds-kingdom-newlands-port/releases) and unpack it. Keep the `bin` and `data` folders next to the installer.
 2. Put your 3DS's SD card in the computer and run `kingdom-installer` (`kingdom-installer.exe` on Windows).
-3. Pick your Kingdom: New Lands folder (the one containing `Kingdom_Data`; the Steam Windows and Linux builds both work) and your SD card, tick `.3dsx` and/or `.cia`, and press **Install**.
+3. Pick your Kingdom: New Lands folder (the one containing `Kingdom_Data`; Steam Windows and Linux builds are tested; GOG folders are detected but untested) and your SD card, tick `.3dsx` and/or `.cia`, and press **Install**.
 4. Eject the card. Start Kingdom from the Homebrew Launcher (`.3dsx`), or install `cias/kingdom.cia` with FBI (`.cia`).
 
-The installer converts your own game files on your computer, builds the 3DS files, and copies them to the card, keeping your saves. The first run downloads AssetRipper (about 100 MB) and takes a few minutes. Sound needs your console's DSP firmware at `sdmc:/3ds/dspfirm.cdc` (run DSP1 once); the installer tells you if it's missing.
+The installer converts your own game files on your computer, builds the 3DS files, and copies them to the card, keeping your saves. The first run downloads AssetRipper (about 31 MB on Linux, 44 MB on Windows) and takes a few minutes. Sound needs your console's DSP firmware at `sdmc:/3ds/dspfirm.cdc` (run DSP1 once); the installer tells you if it's missing.
 
-Notes: the `.cia` option is experimental, especially on Windows. The packages are for 64-bit Windows and Linux; on macOS, use the manual way below. They contain only this project's code, nothing from the game, so you always need your own copy of the game.
+Notes: the `.cia` option is experimental, especially on Windows. The packages are for 64-bit Windows and Linux; on macOS, use the manual way below. They contain this project's code and the third-party programs and libraries listed in `THIRD-PARTY.txt` (their licences are in `licenses/`), and nothing from the game, so you always need your own copy of the game.
 
 ### The manual way: build it yourself
 
@@ -112,7 +114,7 @@ cp .example.env .env    # optional: edit to change the defaults
 `build.sh` will, as needed:
 
 1. Install the system packages for your distro (asks for `sudo`).
-2. Install Rust with rustup, the nightly toolchain with `rust-src`, and `cargo-3ds`.
+2. Install Rust with rustup and `cargo-3ds`. rustup fetches the pinned nightly from `crates/n3ds/rust-toolchain.toml`, with `rust-src`, the first time the 3DS crate is built.
 3. Install devkitPro's `3ds-dev` tools into `/opt/devkitpro`.
 4. Find your game, convert its assets, and build the game (via `tools/setup.sh`).
 5. Lay out the SD card files in `dist/sdcard/`, and copy them to your SD card if `SDCARD` is set.
@@ -162,16 +164,17 @@ tools/setup.sh --help
 
 Extraction does not require decompiling the game scripts yourself. The optional `--decomp` flag requires `ilspycmd` and writes local development references into ignored `reference/decomp/`.
 
-The desktop backend reads `assets/` by default; set `KINGDOM_ASSETS` to override it. Saves use `KINGDOM_SAVES`, then `$XDG_DATA_HOME/kingdom-3ds`, then `~/.local/share/kingdom-3ds` (or `saves/` if no home directory is available). Saves are tied to the converted `world.bin`; converting a different game build can make existing saves incompatible.
+The desktop backend reads `assets/` by default; set `KINGDOM_ASSETS` to override it. Saves use `KINGDOM_SAVES`, then `$XDG_DATA_HOME/kingdom-3ds`, then `%APPDATA%\kingdom-3ds` on Windows, then `~/.local/share/kingdom-3ds` (or `saves/` if no home directory is available). Saves are tied to the converted `world.bin`; converting a different game build can make existing saves incompatible.
 
 ##### Building for 3DS
 
 Install [devkitPro](https://devkitpro.org/wiki/Getting_Started) with the `3ds-dev` group, including `tex3ds`, then install the Rust build tools:
 
 ```sh
-rustup toolchain install nightly --component rust-src
-cargo install --locked cargo-3ds
+cargo install --locked cargo-3ds --version 0.1.5
 ```
+
+The first build in `crates/n3ds` makes rustup fetch the pinned nightly from `crates/n3ds/rust-toolchain.toml`, with `rust-src`.
 
 The scripts default to `/opt/devkitpro`. Set `DEVKITPRO` and, if needed, `DEVKITARM` for a different installation.
 
@@ -210,7 +213,7 @@ export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"
 export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
 cargo run --release --locked -p extract --bin pack3ds -- assets crates/n3ds/romfs
-(cd crates/n3ds && cargo +nightly 3ds build --release)
+(cd crates/n3ds && cargo 3ds build --release)
 ```
 
 After packing, `tools/cia/build.sh` builds the `.3dsx` and packages the `.cia`. It reads the original export from `reference/ripped/ExportedProject`; set `RIPPED` to override that location.
@@ -258,7 +261,7 @@ python3 tools/check_public_files.py
 
 The regression runner plays scripted scenarios (coins, paying, movement, building, day/night) on synthetic islands. It checks they're deterministic, unchanged by frame batching, consistent with blessed snapshots in `crates/regress/golden/`, and within tolerance of original-game reference values in `crates/regress/reference/`. Run it before and after an optimization: gameplay outcomes must not change. With your own converted assets you can also soak-test real islands (`regress soak --assets assets`), and record a desktop session with `--record bug.replay.toml` and replay it (`regress replay bug.replay.toml --assets assets`). Replays contain inputs only, but they're tied to your `world.bin`.
 
-Some reference values are measured from the original PC game with a local harness (`tools/orig-harness/`; numbers only, nothing from the game is committed). The port matches the measured monarch walk and gallop speeds and citizen walk and run speeds to four decimal places. These numbers come from the headless runner on desktop; the same check on Old 3DS hardware will be reported soon.
+Some reference values are measured from the original PC game with a local harness (`tools/orig-harness/`; numbers only, nothing from the game is committed). The port is checked against the measured monarch walk and gallop speeds and citizen walk and run speeds within tolerances of 0.01–0.03 units/s. The references come from one local harness and have not been independently verified. These numbers come from the headless runner on desktop; no Old 3DS hardware result for this check has been reported.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the parity and regression tests before and after a change.
 

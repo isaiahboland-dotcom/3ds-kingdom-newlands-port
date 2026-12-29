@@ -32,6 +32,10 @@ benchmark-authored = ["benchmark"]
 [package.metadata.cargo-3ds]
 # Built by `tools/pack3ds` from your own extracted assets (never committed).
 romfs_dir = "romfs"
+# What the Homebrew Launcher shows for the .3dsx. The short name comes from
+# the binary name ("kingdom"); cargo-3ds 0.1.5 has no key to change it.
+authors = ["Fan port (your own game files)"]
+description = "Unofficial fan port of Kingdom: New Lands. Needs your own copy of the game."
 
 [profile.release]
 opt-level = 3

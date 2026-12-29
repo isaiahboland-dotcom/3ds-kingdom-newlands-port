@@ -288,9 +288,9 @@ fn make_cia(
     )
 }
 
-/// Copies `from` over `to`, merging folders; files already on the card are
-/// kept (saves live beside the game) and only the audio is skipped when it's
-/// already there with the same size.
+/// Copies `from` over `to`, merging folders and overwriting files with the
+/// same name. The one exception is audio (`.adp`) already on the card at the
+/// same size, which is skipped. Saves are never in `from`, so they are kept.
 fn copy_merge(from: &Path, to: &Path, log: &Log) -> Result<usize, String> {
     fn go(from: &Path, to: &Path, count: &mut usize, log: &Log) -> Result<(), String> {
         std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;

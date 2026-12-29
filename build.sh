@@ -199,15 +199,17 @@ install_rust() {
     [ "$NEEDS_3DS" = 1 ] || return 0
     command -v rustup >/dev/null ||
         die "the 3DS build needs rustup (your Rust comes from elsewhere, e.g. the distro); see https://rustup.rs"
-    if ! rustup +nightly component list --installed 2>/dev/null | grep -q '^rust-src'; then
-        [ "$INSTALL_DEPS" = 1 ] || die "the 3DS build needs nightly Rust with rust-src (rustup toolchain install nightly --component rust-src)"
-        say "Installing nightly Rust with rust-src"
-        rustup toolchain install nightly --profile minimal --component rust-src
+    # The 3DS crate pins its nightly in crates/n3ds/rust-toolchain.toml.
+    pin=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$ROOT/crates/n3ds/rust-toolchain.toml")
+    if ! rustup component list --toolchain "$pin" --installed 2>/dev/null | grep -q '^rust-src'; then
+        [ "$INSTALL_DEPS" = 1 ] || die "the 3DS build needs $pin with rust-src (rustup toolchain install $pin --profile minimal --component rust-src)"
+        say "Installing $pin with rust-src"
+        rustup toolchain install "$pin" --profile minimal --component rust-src
     fi
     if ! command -v cargo-3ds >/dev/null; then
-        [ "$INSTALL_DEPS" = 1 ] || die "cargo-3ds not found (cargo install --locked cargo-3ds)"
-        say "Installing cargo-3ds"
-        cargo install --locked cargo-3ds
+        [ "$INSTALL_DEPS" = 1 ] || die "cargo-3ds not found (cargo install --locked cargo-3ds --version 0.1.5)"
+        say "Installing cargo-3ds 0.1.5"
+        cargo install --locked cargo-3ds --version 0.1.5
     fi
 }
 

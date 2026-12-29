@@ -1,5 +1,10 @@
 # Publication audit
 
+> **Historical snapshot.** This is the review of 2026-11-02, before the 1.5.0
+> release, and it is partly superseded. Its conclusion about the banner and the
+> README screenshots is still under review, and later files have added
+> findings it does not cover. Read it as history, not as the current status.
+
 Reviewed on 2026-11-02.
 
 ## Files intended for publication

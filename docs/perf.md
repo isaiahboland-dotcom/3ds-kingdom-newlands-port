@@ -29,7 +29,7 @@ contains none of it.
 
 ```
 cd crates/n3ds
-cargo +nightly 3ds build --release --features benchmark
+cargo 3ds build --release --features benchmark
 ```
 
 (with the usual devkitPro environment, see the README). Copy the `.3dsx` to
@@ -77,7 +77,7 @@ Put `animation.bin` in the romfs first; the CSV header then says `authored=true`
 ### Output
 
 Set `KINGDOM_BUILD` to the commit when you build (for example
-`KINGDOM_BUILD=$(git rev-parse --short HEAD) cargo +nightly 3ds build --release --features benchmark`),
+`KINGDOM_BUILD=$(git rev-parse --short HEAD) cargo 3ds build --release --features benchmark`),
 so the CSV header records which build produced it (`# build=`); it says `unknown` otherwise.
 
 Files go to `sdmc:/3ds/kingdom-3ds/bench/`, the same folder the saves use:
