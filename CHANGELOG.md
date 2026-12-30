@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.6.0 — 2026-12-29
+
 ### Changed
 
 - Autosave writes the SD card on a second-core thread (`scene::write_behind`),
