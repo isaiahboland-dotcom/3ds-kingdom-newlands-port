@@ -207,6 +207,16 @@ busiest frame: 1173 → 607 quads on island 0, 1127 → 607 on island 2.
   38.5 (scene CPU 8.1 → 10.6 ms, 2026-12-18), and with floats it ran at 56.5
   fps again (2026-12-21, one run, same route and seed). Quads wholly off
   screen are still skipped before they reach the vertex buffer.
+- Old 3DS XL, build `aab8817` (float vertices, write-behind save and
+  culling; `KINGDOM_BUILD=aab8817`), scripted benchmark with the same route
+  and seed as the 160562b baseline: two runs on 2026-12-29 gave 56.36 and
+  56.56 fps, against 55.89 for the baseline. p95 frame time fell from 32.10
+  ms to 19.61 and 17.22 ms; the 2026-12-21 float run also measured 17.19 ms,
+  so the shift repeats across float-vertex runs, but its cause is not yet
+  isolated (the baseline differs from this build in more than the vertex
+  format). p99 (33.6 ms), the share of frames over 33.3 ms (about 3%) and
+  the worst frame (670–706 ms in every run) did not change. Two runs of one
+  build on one console: the fps difference (about 1%) is within noise.
 - `codegen-units = 1` in the 3DS release profile. `opt-level` 2 or `"s"`
   against 3 is still worth measuring on hardware (16 KB I-cache).
 
